@@ -13,12 +13,12 @@
 // Libraries: "U8g2" by oliver, "Sensirion Gas Index Algorithm" by Sensirion,
 //            "Adafruit NeoPixel" by Adafruit
 
-#include <Wire.h>
 #include <U8g2lib.h>
 #include <Preferences.h>
 #include <Adafruit_NeoPixel.h>
 #include <VOCGasIndexAlgorithm.h>
 #include <NOxGasIndexAlgorithm.h>
+#include <esp_system.h>
 
 // ---------- Settings ----------
 const int PIN_SDA = 4;
@@ -43,7 +43,15 @@ const int32_t LEARN_HOURS = 72;
 const int32_t HOLD_MINUTES = 720;
 
 // ---------- Hardware ----------
-U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, PIN_SCL, PIN_SDA);
+uint8_t screenBytes(u8x8_t *u8x8, uint8_t msg, uint8_t n, void *data);
+uint8_t screenDelay(u8x8_t *u8x8, uint8_t msg, uint8_t n, void *data);
+
+// An SH1106 screen on this program's own I2C code, below
+class Screen : public U8G2 {
+ public:
+  Screen() { u8g2_Setup_sh1106_i2c_128x64_noname_f(&u8g2, U8G2_R0, screenBytes, screenDelay); }
+};
+Screen oled;
 VOCGasIndexAlgorithm vocAlgo;
 NOxGasIndexAlgorithm noxAlgo;
 Preferences prefs;
@@ -71,6 +79,156 @@ const char *notice = "";
 
 int barLit = 0;                    // how many LEDs of the bar are on
 
+// ---------- Heartbeat ----------
+// Runs on its own, so it still prints if the main program is stuck
+const char *volatile step = "starting";
+volatile uint32_t loopAt = 0;      // when the main loop last ran, 0 = not yet
+
+void heartbeat(void *) {
+  for (;;) {
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    if (loopAt == 0 || millis() - loopAt > 3000)
+      Serial.printf("# %lu s: busy with %s\n", (unsigned long)(millis() / 1000), step);
+  }
+}
+
+// ---------- I2C bus ----------
+// The ESP32's I2C hardware can hang for minutes if a signal is poor. This does
+// the same job in plain code: slower, more forgiving, and it never waits long.
+const int HALF_BIT = 5;            // microseconds. Raise it if long wires cause errors
+
+uint8_t oledSeen = 0;              // the screen's address in the last test
+bool sensorSeen = false;
+uint32_t testedAt = 0;
+const char *sdaState = "", *sclState = "";
+uint32_t missed = 0;               // bytes that a device did not acknowledge
+
+void busPins() {
+  digitalWrite(PIN_SDA, HIGH);
+  digitalWrite(PIN_SCL, HIGH);
+  pinMode(PIN_SDA, OUTPUT_OPEN_DRAIN | PULLUP);
+  pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN | PULLUP);
+  digitalWrite(PIN_SDA, HIGH);
+  digitalWrite(PIN_SCL, HIGH);
+}
+
+void sdaSet(bool high) {
+  digitalWrite(PIN_SDA, high);
+  delayMicroseconds(HALF_BIT);
+}
+
+void sclLow() {
+  digitalWrite(PIN_SCL, LOW);
+  delayMicroseconds(HALF_BIT);
+}
+
+// Lets the clock rise, and waits up to 1 ms for a device that holds it down
+bool sclHigh() {
+  digitalWrite(PIN_SCL, HIGH);
+  for (int i = 0; i < 200; i++) {
+    delayMicroseconds(HALF_BIT);
+    if (digitalRead(PIN_SCL) == HIGH) return true;
+  }
+  return false;
+}
+
+bool busWrite(uint8_t b) {
+  for (int i = 7; i >= 0; i--) {
+    sdaSet(b & (1 << i));
+    sclHigh();
+    sclLow();
+  }
+  sdaSet(true);
+  bool acked = sclHigh() && digitalRead(PIN_SDA) == LOW;
+  sclLow();
+  return acked;
+}
+
+uint8_t busRead(bool more) {
+  uint8_t b = 0;
+  sdaSet(true);
+  for (int i = 0; i < 8; i++) {
+    sclHigh();
+    b = (b << 1) | (digitalRead(PIN_SDA) == HIGH);
+    sclLow();
+  }
+  sdaSet(!more);
+  sclHigh();
+  sclLow();
+  sdaSet(true);
+  return b;
+}
+
+// False if a line is held low, or if nothing answers at that address
+bool busStart(uint8_t addr, bool read) {
+  sdaSet(true);
+  if (!sclHigh() || digitalRead(PIN_SDA) == LOW) return false;
+  sdaSet(false);
+  sclLow();
+  return busWrite((addr << 1) | read);
+}
+
+void busStop() {
+  sdaSet(false);
+  sclHigh();
+  sdaSet(true);
+}
+
+bool ping(uint8_t addr) {
+  bool ok = busStart(addr, false);
+  busStop();
+  return ok;
+}
+
+const char *lineState(int pin) {
+  pinMode(pin, INPUT_PULLUP);
+  delay(2);
+  if (digitalRead(pin) == LOW) return "HELD LOW: shorted to GND, or a board is wired wrong";
+  pinMode(pin, INPUT_PULLDOWN);
+  delay(2);
+  if (digitalRead(pin) == LOW) return "FLOATING: wire not connected, or no power at the boards";
+  return "ok";
+}
+
+void testBus() {
+  step = "testing the SDA and SCL wires";
+  sdaState = lineState(PIN_SDA);
+  sclState = lineState(PIN_SCL);
+  busPins();
+  // Nine clocks free a device that stopped halfway through a reply
+  for (int i = 0; i < 9; i++) {
+    sclLow();
+    sclHigh();
+  }
+  busStop();
+  oledSeen = ping(0x3C) ? 0x3C : ping(0x3D) ? 0x3D : 0;
+  sensorSeen = ping(0x59);
+  testedAt = millis();
+}
+
+// Sends the display library's data
+uint8_t screenBytes(u8x8_t *u8x8, uint8_t msg, uint8_t n, void *data) {
+  uint8_t *d = (uint8_t *)data;
+  switch (msg) {
+    case U8X8_MSG_BYTE_START_TRANSFER:
+      if (!busStart(u8x8_GetI2CAddress(u8x8) >> 1, false)) missed++;
+      break;
+    case U8X8_MSG_BYTE_SEND:
+      while (n--)
+        if (!busWrite(*d++)) missed++;
+      break;
+    case U8X8_MSG_BYTE_END_TRANSFER:
+      busStop();
+      break;
+  }
+  return 1;
+}
+
+uint8_t screenDelay(u8x8_t *u8x8, uint8_t msg, uint8_t n, void *data) {
+  if (msg == U8X8_MSG_DELAY_MILLI) delay(n);
+  return 1;
+}
+
 // ---------- SGP41 ----------
 uint8_t crc8(const uint8_t *d) {
   uint8_t crc = 0xFF;
@@ -81,37 +239,96 @@ uint8_t crc8(const uint8_t *d) {
   return crc;
 }
 
-void putWord(uint16_t w) {
+bool putWord(uint16_t w) {
   uint8_t d[2] = {(uint8_t)(w >> 8), (uint8_t)(w & 0xFF)};
-  Wire.write(d, 2);
-  Wire.write(crc8(d));
+  bool ok = busWrite(d[0]);
+  ok &= busWrite(d[1]);
+  ok &= busWrite(crc8(d));
+  return ok;
 }
 
-bool getWord(uint16_t &w) {
+bool getWord(uint16_t &w, bool more) {
   uint8_t d[2];
-  d[0] = Wire.read();
-  d[1] = Wire.read();
-  uint8_t crc = Wire.read();
+  d[0] = busRead(true);
+  d[1] = busRead(true);
+  uint8_t crc = busRead(more);
   w = ((uint16_t)d[0] << 8) | d[1];
   return crc == crc8(d);
 }
 
 // 0x8000 and 0x6666 are the sensor's defaults: 50 % humidity and 25 C.
 bool sgp41(uint16_t cmd, int words, uint16_t &voc, uint16_t &nox) {
-  Wire.beginTransmission(SGP41_ADDR);
-  Wire.write((uint8_t)(cmd >> 8));
-  Wire.write((uint8_t)(cmd & 0xFF));
-  putWord(0x8000);
-  putWord(0x6666);
-  if (Wire.endTransmission() != 0) return false;
+  step = "reading the sensor";
+  bool ok = busStart(SGP41_ADDR, false);
+  ok = ok && busWrite(cmd >> 8) && busWrite(cmd & 0xFF) && putWord(0x8000) && putWord(0x6666);
+  busStop();
+  if (!ok) return false;
   delay(55);
-  if (Wire.requestFrom((int)SGP41_ADDR, words * 3) != words * 3) return false;
-  if (!getWord(voc)) return false;
-  if (words > 1 && !getWord(nox)) return false;
-  return true;
+  ok = busStart(SGP41_ADDR, true);
+  if (ok) {
+    ok = getWord(voc, words > 1);
+    if (words > 1) ok &= getWord(nox, false);
+  }
+  busStop();
+  return ok;
+}
+
+// ---------- Diagnostics ----------
+// Lines that start with # in the serial output. Printed at startup, every 15 s
+// while the screen or sensor is missing, and whenever you send the letter d.
+uint8_t oledAddr = 0;              // 0 = no screen found
+
+const char *resetText() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "power was connected";
+    case ESP_RST_SW:       return "software restart, or a new upload";
+    case ESP_RST_PANIC:    return "the program crashed";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "the program got stuck (watchdog)";
+    case ESP_RST_BROWNOUT: return "the supply voltage dipped (brownout)";
+    default:               return "RESET button, USB or other";
+  }
+}
+
+// Tests the wires again, and prints what it finds
+void report() {
+  testBus();
+  Serial.printf("# ---- %lu s after startup. Last restart: %s (code %d)\n",
+                (unsigned long)(millis() / 1000), resetText(), (int)esp_reset_reason());
+  Serial.printf("# SDA (GPIO%d): %s\n", PIN_SDA, sdaState);
+  Serial.printf("# SCL (GPIO%d): %s\n", PIN_SCL, sclState);
+  Serial.printf("# Screen: %s\n", oledSeen ? "answers" : "NO ANSWER");
+  Serial.printf("# Sensor: %s\n", sensorSeen ? "answers" : "NO ANSWER");
+  for (uint8_t a = 0x08; a < 0x78; a++)
+    if (a != oledSeen && a != SGP41_ADDR && ping(a))
+      Serial.printf("# Something unexpected answers at 0x%02X\n", a);
+  if (missed) Serial.printf("# The screen missed %lu bytes so far\n", (unsigned long)missed);
 }
 
 // ---------- Screen ----------
+// Starts the screen whenever it appears, so that a loose wire recovers.
+void checkScreen() {
+  step = "checking the screen";
+  static uint32_t missedBefore = 0;
+  bool lost = missed != missedBefore;
+  missedBefore = missed;
+  if (oledAddr && !lost && ping(oledAddr)) return;
+  if (oledAddr) Serial.println("# The screen dropped out");
+  oledAddr = 0;
+  oledSeen = ping(0x3C) ? 0x3C : ping(0x3D) ? 0x3D : 0;
+  if (oledSeen == 0) return;
+  step = "starting the screen";
+  uint32_t t = millis();
+  oled.setI2CAddress(oledSeen << 1);
+  oled.begin();
+  oled.setContrast(90);    // dimmer, to slow burn-in
+  Serial.printf("# Screen started in %lu ms, %lu bytes missed\n",
+                (unsigned long)(millis() - t), (unsigned long)(missed - missedBefore));
+  missedBefore = missed;
+  oledAddr = oledSeen;
+}
+
 const char *statusText() {
   if (vocIndex == 0) return "WARMING UP";
   if (vocIndex >= LEVEL_HIGH) return "HIGH: VENT";
@@ -124,6 +341,7 @@ void centered(const char *s, int y) {
 }
 
 void draw() {
+  if (oledAddr == 0) return;
   char buf[24];
   oled.clearBuffer();
 
@@ -203,12 +421,8 @@ uint32_t barColor(int count) {
 }
 
 // Sweeps up through every level and back down. Also a quick check that all
-// eight LEDs work. It isn't a reading, so the screen says so.
+// eight LEDs work. It isn't a reading. The screen starts after it.
 void bootDemo() {
-  oled.clearBuffer();
-  oled.setFont(u8g2_font_helvB10_tr);
-  centered("LIGHT TEST", 36);
-  oled.sendBuffer();
   for (int n = 1; n <= LED_COUNT; n++) {
     setBar(n, barColor(n));
     delay(130);
@@ -221,7 +435,9 @@ void bootDemo() {
 }
 
 void updateLed() {
-  if (failures >= 3) {                       // whole bar blinks red: no sensor
+  if (failures >= 3 && !oledSeen && !sensorSeen) {  // blinks amber: wiring fault
+    setBar((millis() / 250) % 2 ? LED_COUNT : 0, AMBER);
+  } else if (failures >= 3) {                // blinks red: no sensor
     setBar((millis() / 250) % 2 ? LED_COUNT : 0, RED);
   } else if (vocIndex == 0) {                // off: warming up
     setBar(0, GREEN);
@@ -269,13 +485,17 @@ void setup() {
   led.begin();
   led.setBrightness(LED_BRIGHTNESS);
   setBar(0, GREEN);
-  Wire.begin(PIN_SDA, PIN_SCL);
-  oled.begin();
-  oled.setContrast(90);    // dimmer, to slow burn-in
+
+  xTaskCreate(heartbeat, "heartbeat", 3072, nullptr, 2, nullptr);
+  step = "the light demo";
   if (BOOT_DEMO) bootDemo();
 
+  report();
+  checkScreen();
+
+  step = "loading the saved reference";
   prefs.begin("airmon", false);
-  cleanRaw = prefs.getFloat("clean", 0);
+  if (prefs.isKey("clean")) cleanRaw = prefs.getFloat("clean", 0);
 
   vocAlgo.set_tuning_parameters(100, LEARN_HOURS, LEARN_HOURS, HOLD_MINUTES, 50, 230);
 
@@ -285,13 +505,17 @@ void setup() {
     uint32_t t = millis();
     failures = sgp41(CMD_CONDITION, 1, raw, unused) ? 0 : failures + 1;
     draw();
-    while (millis() - t < 1000) delay(5);
+    while (millis() - t < 1000) {
+      updateLed();
+      delay(5);
+    }
   }
   Serial.println("seconds,voc_index,nox_index,voc_raw,nox_raw");
 }
 
 void loop() {
   static uint32_t next = millis();
+  loopAt = millis();
   checkButton();
   updateLed();
   if ((int32_t)(millis() - next) < 0) {
@@ -299,6 +523,14 @@ void loop() {
     return;
   }
   next += 1000;            // the index needs exactly one reading a second
+  if ((int32_t)(millis() - next) > 5000) next = millis();  // don't race to catch up
+  delay(1);
+
+  checkScreen();
+  bool asked = false;
+  while (Serial.available()) asked |= Serial.read() == 'd';
+  bool missing = oledAddr == 0 || failures >= 3;
+  if (asked || (missing && millis() - testedAt > 15000)) report();
 
   uint16_t vocRaw = 0, noxRaw = 0;
   if (sgp41(CMD_MEASURE, 2, vocRaw, noxRaw)) {

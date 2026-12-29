@@ -6,8 +6,9 @@ A small USB-powered desktop monitor for a resin printing area. It shows a VOC in
 
 ## Status
 
-- The firmware compiles and links with no warnings for the ESP32-C3 (Arduino cores 2.0.17 and 3.0.7). Its logic was tested against a simulated sensor.
-- Not yet confirmed on real hardware: the firmware, the circuit, the case fit, and how the glow looks through the printed wall.
+- The firmware compiles for the ESP32-C3 on Arduino cores 2.0.17 and 3.0.7.
+- On real hardware, the light demo, screen and sensor readings work. It hasn't had a long run or a VOC response test yet.
+- Not yet confirmed: the case fit, and how the glow looks through the printed wall.
 
 ## What's here
 
@@ -71,6 +72,16 @@ From a terminal: `pio run -t upload`, then `pio device monitor`. If the upload f
 ### Serial output
 
 Serial output is CSV at 115200 baud: `seconds,voc_index,nox_index,voc_raw,nox_raw`.
+
+## Troubleshooting
+
+Lines that start with `#` in the serial output are diagnostics. Send the letter `d` to get a report. It repeats every 15 seconds while the screen or sensor is missing.
+
+- **SDA or SCL held low:** a short, or a board wired wrong.
+- **SDA or SCL floating:** a loose wire, or no power at the boards.
+- **Bar blinks amber:** neither the screen nor the sensor answers. **Blinks red:** no sensor readings.
+
+The ESP32's I2C hardware jammed while starting the screen at the display library's default 400 kHz, which stalled startup for over two minutes. The firmware uses its own slower software I2C instead.
 
 ## Reading the bar
 
