@@ -4,6 +4,9 @@ build/
 *.elf
 *.map
 
+# PlatformIO
+.pio/
+
 # Editors and OS
 .vscode/
 .vs/

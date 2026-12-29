@@ -6,7 +6,7 @@ A small USB-powered desktop monitor for a resin printing area. It shows a VOC in
 
 ## Status
 
-- The firmware compiles and links with no warnings for the ESP32-C3 (Arduino core 3.0.7). Its logic was tested against a simulated sensor.
+- The firmware compiles and links with no warnings for the ESP32-C3 (Arduino cores 2.0.17 and 3.0.7). Its logic was tested against a simulated sensor.
 - Not yet confirmed on real hardware: the firmware, the circuit, the case fit, and how the glow looks through the printed wall.
 
 ## What's here
@@ -14,6 +14,7 @@ A small USB-powered desktop monitor for a resin printing area. It shows a VOC in
 | Folder | Contents |
 |---|---|
 | `firmware/resin_air_monitor` | Arduino sketch |
+| `platformio.ini` | PlatformIO setup |
 | `docs/wiring.svg` | Wiring diagram |
 | `hardware/sensor-in-lid` | Case with all the electronics in the lid |
 | `hardware/sensor-on-base` | Earlier case, with the sensor on the base |
@@ -46,12 +47,28 @@ Measure your boards before printing. Generic ones vary.
 
 ## Load the firmware
 
+Use either the Arduino IDE or PlatformIO.
+
+### Arduino IDE
+
 1. In Arduino IDE 2, add this under Settings > Additional boards manager URLs: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 2. Install **esp32 by Espressif Systems** in Boards Manager.
 3. Install **U8g2**, **Adafruit NeoPixel** and **Sensirion Gas Index Algorithm** in Library Manager.
 4. Open `firmware/resin_air_monitor/resin_air_monitor.ino`.
 5. Choose board **ESP32C3 Dev Module**, and set **USB CDC On Boot** to **Enabled**.
 6. Pick the port and upload. If that fails, hold BOOT, tap RESET, release BOOT, and try again.
+
+### PlatformIO
+
+`platformio.ini` is set up for the ESP32-C3 SuperMini.
+
+1. Install the PlatformIO extension in VS Code and open this folder.
+2. Click **Upload** in the bottom bar. The first build downloads the tools and libraries.
+3. Click **Serial Monitor** to see the readings.
+
+From a terminal: `pio run -t upload`, then `pio device monitor`. If the upload fails, use the same BOOT and RESET steps.
+
+### Serial output
 
 Serial output is CSV at 115200 baud: `seconds,voc_index,nox_index,voc_raw,nox_raw`.
 
