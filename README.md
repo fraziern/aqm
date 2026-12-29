@@ -112,4 +112,10 @@ Similar reports:
 - Start it in clean air, since it treats the air it starts in as normal.
 - After 10 minutes in clean air, hold BOOT for 2 seconds to save a fixed reference.
 
+These are levels for deciding when to ventilate, not health limits.
+
+### NOx warning
+
+NOx has its own index, whose normal value is 1. Above 20, the screen highlights the NOx line and shows `NOx: VENT` in turn with the VOC status. The warning ends below 15. The LED bar follows VOCs only.
+
 The levels, brightness and startup light demo are settings at the top of the sketch.

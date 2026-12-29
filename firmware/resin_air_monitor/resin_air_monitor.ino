@@ -34,6 +34,11 @@ const uint8_t LED_BRIGHTNESS = 80;   // 0 to 255
 const int32_t LEVEL_ELEVATED = 150;  // 100 is the index's "typical air"
 const int32_t LEVEL_HIGH = 250;
 
+// NOx index, whose normal value is 1. 20 is Sensirion's example trigger level.
+// The warning shows on the screen only: the LED bar follows VOCs.
+const int32_t NOX_WARN = 20;         // starts above this
+const int32_t NOX_CLEAR = 15;        // and ends below this
+
 // VOC index at which each LED of the bar lights up
 const int32_t BAR_STEPS[LED_COUNT] = {1, 80, 120, LEVEL_ELEVATED, 200, LEVEL_HIGH, 325, 400};
 
@@ -78,6 +83,7 @@ uint32_t noticeUntil = 0;
 const char *notice = "";
 
 int barLit = 0;                    // how many LEDs of the bar are on
+bool noxHigh = false;
 
 // ---------- Heartbeat ----------
 // Runs on its own, so it still prints if the main program is stuck
@@ -361,9 +367,16 @@ void draw() {
   }
 
   oled.setFont(u8g2_font_6x10_tr);
-  oled.drawStr(60, 8, statusText());
+  // During a NOx warning, the status takes turns with it every 2 seconds
+  bool showNox = noxHigh && (millis() / 2000) % 2;
+  oled.drawStr(60, 8, showNox ? "NOx: VENT" : statusText());
   snprintf(buf, sizeof(buf), "NOx %ld", (long)noxIndex);
+  if (noxHigh) {           // black on white
+    oled.drawBox(58, 10, 70, 10);
+    oled.setDrawColor(0);
+  }
   oled.drawStr(60, 18, buf);
+  oled.setDrawColor(1);
   if (cleanRaw > 0) {      // positive = more VOCs than the clean reference
     snprintf(buf, sizeof(buf), "Clean%+ld", (long)(cleanRaw - vocRawAvg));
     oled.drawStr(60, 28, buf);
@@ -539,6 +552,8 @@ void loop() {
     vocIndex = vocAlgo.process(vocRaw);
     noxIndex = noxAlgo.process(noxRaw);
     updateLevel();
+    if (noxIndex > NOX_WARN) noxHigh = true;
+    else if (noxIndex < NOX_CLEAR) noxHigh = false;
     vocRawAvg = (vocRawAvg == 0) ? vocRaw : vocRawAvg + (vocRaw - vocRawAvg) / 30.0f;
 
     if (vocIndex > minutePeak) minutePeak = vocIndex;
