@@ -1,0 +1,25 @@
+partdown 3
+assembly "Resin air quality monitor" {
+  use shell = part("shell.part")
+  use oled = part("oled.part")
+  use clamp = part("clamp.part")
+  use status_light = part("led.part")
+  use base = part("base.part")
+  use sensor = part("sensor.part")
+  use esp32 = part("esp32.part")
+  use clamp_screws = part("screw.part", copies: 2)
+  use base_screws = part("screw.part", copies: 4)
+
+  joint closing = fixed(shell.base_seat, base.seat, same_way: true)
+  joint screen = fixed(shell.oled_seat, oled.seat, same_way: true)
+  joint clamping = fixed(shell.clamp_seat, clamp.seat, same_way: true)
+  joint lighting = fixed(shell.led_seat, status_light.seat, same_way: true)
+  joint sensing = fixed(base.sensor_seat, sensor.seat, same_way: true)
+  joint brain = fixed(shell.esp_seat, esp32.seat, same_way: true)
+  joint clamp_fixing = fixed(clamp.screw_seats, clamp_screws.seat, same_way: true)
+  joint base_fixing = fixed(base.screw_seats, base_screws.seat, same_way: true)
+
+  fit clamp_threads = threaded(clamp_screws, shell)
+  fit base_threads = threaded(base_screws, shell)
+  check no_collisions()
+}

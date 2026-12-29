@@ -1,0 +1,33 @@
+partdown 3
+part "OLED screen" {
+  material "Screen module" (density: 2000 kg/m3)
+  color "#1f3a68"
+  bought
+  designation "1.3 inch SH1106 OLED, 128 x 64, 4-pin I2C"
+  use shell = part("shell.part")
+  let stack = shell.oled_stack
+  // rough: stand-in for a typical module; glass and pin positions vary
+  let glass = 1.6 mm
+  let pcb = stack - glass
+  sketch board_plan on xy {
+    outline = rect(shell.oled_w, shell.oled_h, corner: 1 mm)
+    holes = repeat(circle(d: 2.8 mm), at: grid(center: [0, 0], count: [2, 2], step: [shell.oled_w - 5 mm, shell.oled_h - 5 mm]))
+    board = outline - holes
+  }
+  board = extrude(board_plan, pcb)
+  sketch glass_plan on board.top { panel = rect(34 mm, 22 mm, center: [0, shell.lit_shift - 1.6 mm]) }
+  panel = extrude(glass_plan, glass)
+  sketch pin_plan on xy { pins = repeat(rect(1.6 mm, 1.6 mm, corner: 0.3 mm), at: row(from: [-3.81 mm, shell.oled_h / 2 - 1.6 mm], to: [3.81 mm, shell.oled_h / 2 - 1.6 mm], count: 4)) }
+  pins = extrude(pin_plan, 2 mm, down: true)
+  color panel "#0a0d12"
+  color pins "#d8b04a"
+  // The lit pixels, as a hair-thin layer: a stand-in reading
+  sketch pixel_plan on panel.top {
+    word = text("AIR", height: 3 mm, font: bold, at: [-12.5 mm, shell.lit_shift + 3 mm], align: left)
+    number = text("100", height: 7 mm, font: bold, at: [13 mm, shell.lit_shift - 1 mm], align: right)
+    bar = rect(26 mm, 1.6 mm, center: [0, shell.lit_shift - 4.8 mm])
+  }
+  pixels = extrude(pixel_plan, 0.05 mm)
+  color pixels "#eaf6ff"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [-1, 0, 0])
+}

@@ -1,0 +1,34 @@
+partdown 3
+part "Clamp plate" {
+  material "PETG"
+  color "#f5f5f2"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use shell = part("shell.part")
+  use oled = part("oled.part")
+  param thick = 2.4 mm in 2..4 mm "Plate thickness"
+
+  // The pads just touch the board
+  let pad = shell.clamp_n - shell.wall - oled.stack
+
+  // A U-shaped plate, open toward the OLED's pins, with an ear for each screw
+  sketch plan on xy {
+    ears = slot(from: [-shell.clamp_x, 0], to: [shell.clamp_x, 0], width: 9 mm)
+    ring = rect(shell.oled_w, shell.oled_h, corner: 2 mm)
+    window = rect(shell.oled_w - 13 mm, shell.oled_h, center: [0, 7 mm], corner: 2 mm)
+    outline = ears + (ring - window)
+  }
+  plate = extrude(plan, thick)
+
+  let px = shell.oled_w / 2 - 3 mm
+  let py = shell.oled_h / 2 - 3 mm
+  // Pads that reach up to the corners of the OLED board
+  sketch pad_plan on plate.top { pads = repeat(rect(5 mm, 5 mm, corner: 1 mm), at: grid(center: [0, 0], count: [2, 2], step: [2 * px, 2 * py])) }
+  pads = extrude(pad_plan, pad)
+
+  screw_holes = hole(plate.bottom, at: [[-shell.clamp_x, 0, 0], [shell.clamp_x, 0, 0]], d: 3.4 mm)
+  frame print_bed = place(plate.bottom, at: [0, 0])
+  frame seat = place(origin: [0, 0, thick], z: [0, 0, 1], x: [1, 0, 0])
+  frame screw_seats = axis(screw_holes, at: plate.bottom)
+}

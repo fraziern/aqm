@@ -1,0 +1,15 @@
+# Arduino
+build/
+*.bin
+*.elf
+*.map
+
+# Editors and OS
+.vscode/
+.vs/
+Thumbs.db
+.DS_Store
+
+# Slicer output
+*.gcode
+*.gcode.3mf

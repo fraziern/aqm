@@ -1,0 +1,37 @@
+partdown 3
+part "ESP32-C3 SuperMini" {
+  material "Controller module" (density: 2000 kg/m3)
+  color "#1d1f22"
+  bought
+  designation "ESP32-C3 SuperMini, USB-C"
+  use shell = part("shell.part")
+  use base = part("base.part")
+  // rough: stand-in for a common board; the chip's place varies
+  let w = shell.esp_w
+  let l = shell.esp_l
+  let t = shell.esp_pcb
+  sketch board_plan on xy {
+    outline = rect(w, l, center: [0, -l / 2], corner: 0.8 mm)
+    pads = repeat(circle(d: 1 mm), at: grid(center: [0, -l / 2], count: [2, 8], step: [15.24 mm, 2.54 mm]))
+    board = outline - pads
+  }
+  board = extrude(board_plan, t)
+  sketch usb_plan on xz(-base.usb_out) { socket = rect(9 mm, 3.2 mm, center: [0, t + 1.6 mm], corner: 1.4 mm) }
+  usb = extrude(usb_plan, 6.4 mm + base.usb_out)
+  color usb "#c9ccd1"
+  sketch mouth_plan on usb.start { mouth = rect(8.2 mm, 2.4 mm, center: [0, t + 1.6 mm], corner: 1.1 mm) - rect(6.4 mm, 0.7 mm, center: [0, t + 1.6 mm]) }
+  mouth = cut(mouth_plan, depth: 5 mm)
+  sketch chip_plan on board.top { chip = rect(5 mm, 5 mm, center: [0, -14 mm], turn: 45 deg) }
+  chip = extrude(chip_plan, 0.9 mm)
+  color chip "#3a3d42"
+  sketch button_plan on board.top { bodies = repeat(rect(2.6 mm, 3 mm), at: [[-base.button_x, -base.button_in], [base.button_x, -base.button_in]]) }
+  buttons = extrude(button_plan, 1.2 mm)
+  color buttons "#c9ccd1"
+  sketch cap_plan on buttons.top { caps = repeat(circle(d: 1.4 mm), at: [[-base.button_x, -base.button_in], [base.button_x, -base.button_in]]) }
+  caps = extrude(cap_plan, base.esp_stack - t - 1.2 mm)
+  color caps "#e8e2d2"
+  sketch antenna_plan on board.top { antenna = rect(5 mm, 1.8 mm, center: [0, -l + 2.4 mm]) }
+  antenna = extrude(antenna_plan, 0.8 mm)
+  color antenna "#d9543a"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [-1, 0, 0])
+}

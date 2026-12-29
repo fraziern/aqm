@@ -1,0 +1,29 @@
+partdown 3
+part "Light strip" {
+  material "FR4" (density: 1850 kg/m3)
+  color "#24272b"
+  bought
+  designation "WS2812 light strip, 57.4 x 10.8 mm, 8 LEDs"
+  use shell = part("shell.part")
+  // The outline and thickness are the user's sizes. The lights, small parts and holes are placed from the user's photo
+  sketch board_plan on xy {
+    outline = rect(shell.stick_l, shell.stick_w, corner: 0.2 mm)
+    holes = repeat(circle(d: 3.1 mm), at: [[-14.4 mm, -3 mm], [14 mm, -3 mm]])
+    board = outline - holes
+  }
+  board = extrude(board_plan, shell.stick_t, down: true)
+  let end_x = 3.5 * shell.led_pitch
+  // Each 5 mm chip holds a red, a green and a blue light
+  sketch chip_plan on xy { chips = repeat(rect(5 mm, 5 mm, corner: 0.3 mm), at: row(from: [-end_x, shell.light_off], to: [end_x, shell.light_off], count: 8)) }
+  chips = extrude(chip_plan, shell.chip_h)
+  // The eight small capacitors below the lights. rough: their height
+  sketch cap_plan on xy { caps = repeat(rect(2 mm, 1.2 mm), at: [[-25.9 mm, -3.8 mm], [-20.3 mm, -3.8 mm], [-8.6 mm, -3.8 mm], [-3.5 mm, -3.8 mm], [2.7 mm, -3.8 mm], [7.9 mm, -3.8 mm], [19.7 mm, -3.8 mm], [25.4 mm, -3.8 mm]]) }
+  caps = extrude(cap_plan, 0.8 mm)
+  // rough: solder pads on the back, at both ends. DIN is on the left, seen from the front with the lights uppermost
+  sketch pad_plan on xy(-shell.stick_t) { pads = repeat(rect(2 mm, 1.5 mm), at: grid(center: [0, 0], count: [2, 4], step: [shell.stick_l - 4 mm, 2.5 mm])) }
+  pads = extrude(pad_plan, 0.02 mm, down: true)
+  color chips "#f2f2ee"
+  color pads "#d8b04a"
+  color caps "#b08a62"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1], x: [-1, 0, 0])
+}

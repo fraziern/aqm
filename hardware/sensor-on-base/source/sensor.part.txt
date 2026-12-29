@@ -1,0 +1,21 @@
+partdown 3
+part "SGP41 sensor" {
+  material "Sensor module" (density: 1900 kg/m3)
+  color "#5b3f8c"
+  bought
+  designation "SGP41 breakout board, 4-pin I2C"
+  // The user's board is 10.65 x 13.5 mm, with its pins along the short edge, and it is mounted on its side
+  param board_w = 10.65 mm in 10..20 mm "Board width, upright in the case"
+  param board_h = 13.5 mm in 9..16 mm "Board length, along the case"
+  // Lies flat on its wall, since wires are soldered to it in place of a pin strip
+  sketch board_plan on xy { board = rect(board_w, board_h, center: [0, board_h / 2 - 2 mm], corner: 0.6 mm) }
+  board = extrude(board_plan, 1.2 mm)
+  sketch chip_plan on board.top { chip = rect(2.5 mm, 2.5 mm, center: [0, board_h - 6 mm]) }
+  chip = extrude(chip_plan, 0.9 mm)
+  color chip "#c9ccd1"
+  // Solder joints, which stand in the wall's slot
+  sketch pin_plan on xy { pins = repeat(rect(1.6 mm, 1.6 mm, corner: 0.3 mm), at: row(from: [-3.81 mm, 0], to: [3.81 mm, 0], count: 4)) }
+  pins = extrude(pin_plan, 2 mm, down: true)
+  color pins "#d8b04a"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

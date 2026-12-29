@@ -1,0 +1,233 @@
+partdown 3
+part "Shell" {
+  material "PETG"
+  color "#f5f5f2"
+  made by print(walls: 3, infill: 20, layer: 0.2 mm)
+  or made by print(process: "SLS"), material "PA12"
+
+  // why: the user wants the box as narrow as it sensibly goes. The front has to stay flat along the whole glowing bar
+  param width = 76 mm in 76..110 mm "Width at the bottom, without the lip"
+  param depth = 84 mm in 83..110 mm "Depth at the bottom, without the lip"
+  // why: the user wants the sides sloped a little, like a low pyramid
+  param lean = 15 deg in 0..18 deg "Slope of the sides"
+  // why: the user wants it as low as sensibly works; wires are soldered, so no plugs stand under the screen
+  // why: the user turned the sensor board sideways to save height
+  // Now the light strip, and the room for wires under the screen's clamp, limit how low it goes
+  param height = 18 mm in 17.5..45 mm "Overall height"
+  param wall = 2.4 mm in 2..3 mm "Wall"
+  param corner = 10 mm in 10..14 mm "Corner radius"
+  // The user measured the bare board
+  param esp_pcb = 0.8 mm in 0.6..1.1 mm "ESP32 bare board thickness"
+  // The user measured the board as 18.15 x 23.2 mm, without the USB socket
+  param esp_w = 18.15 mm in 17.5..18.4 mm "ESP32 board width"
+  param esp_l = 23.2 mm in 22..23.5 mm "ESP32 board length"
+  // why: the user wants the board glued into a well in the lid, with the sizes of the well in their own case
+  param well_w = 18.5 mm in 18..19.5 mm "ESP32 well width"
+  param well_l = 23.6 mm in 23..24.5 mm "ESP32 well length"
+  param well_deep = 3 mm in 2..3.4 mm "ESP32 well depth, down to its raised floor"
+  param well_relief = 2 mm in 1.6..2.4 mm "Extra depth beside that floor, for solder joints"
+  param usb_slot = 9.2 mm in 9..10 mm "Width of the USB socket's slot"
+  param usb_step = 1.1 mm in 0.8..1.8 mm "From the raised floor to the USB slot"
+  param base_t = 3 mm in 2.6..4 mm "Base thickness"
+  // rough: typical 4-pin SH1106 module, whose width and height aren't measured
+  param oled_w = 35.4 mm in 33..38 mm "OLED board width"
+  param oled_h = 33.5 mm in 32..36 mm "OLED board height"
+  // The user measured the thickness. The screen, its corner walls and the clamp's pads all follow it
+  param oled_stack = 2.85 mm in 2..5 mm "OLED glass plus board thickness"
+  // rough: how far the lit area sits from the middle of the board, toward its pins
+  param lit_shift = 2.3 mm in -4..4 mm "Lit area off board middle"
+  param gap = 0.3 mm in 0.1..0.6 mm "Gap around the OLED board"
+  // why: the user wants a glowing bar, not a hole. Counted in line widths since this wall prints upright
+  param glow_lines: count = 2 in 2..4 "Skin over the light, in 0.42 mm lines"
+  param glow_d = 7 mm in 6..7 mm "Height of the glowing bar"
+  // The user measured the strip as 57.4 x 10.8 mm, and 2.3 mm thick with its lights
+  param stick_l = 57.4 mm in 50..57.8 mm "Light strip length"
+  param stick_w = 10.8 mm in 9..11.2 mm "Light strip width"
+  param stick_total = 2.3 mm in 2.1..3.2 mm "Light strip thickness, lights included"
+  // Measured from the user's photo of the strip. Its light row is nearer one long edge, and that edge goes uppermost
+  param led_pitch = 7.05 mm in 6..7.1 mm "Spacing of the 8 lights"
+  param light_off = 2.4 mm in 0..2.4 mm "Lights above the middle of the strip"
+  param pilot = 2.6 mm in 2.4..2.8 mm "Pilot hole for M3 screws"
+
+  let front_y = -depth / 2
+  // rough: how far the lights stand off the strip's board
+  let chip_h = 1.5 mm
+  let stick_t = stick_total - chip_h
+  let back_y = depth / 2
+  let roof = height - wall
+  // How far each side has moved in at a height is that height times slant
+  let slant = tan(lean)
+  let wall_x = wall / cos(lean)
+  // Depth from the top face to the clamp plate
+  let clamp_n = 8.4 mm
+  let clamp_z = height - clamp_n
+  let clamp_x = 24.6 mm
+  let glow_skin = glow_lines * 0.42 mm
+  // Distance from the front face, square to it, to the front of the strip's board
+  let led_n = 8.6 mm
+  // Height of the bar's middle; the strip's lower edge dips into a groove in the base
+  let bar_z = base_t - 0.9 mm + (led_n + stick_t) * sin(lean) + stick_w / 2 * cos(lean)
+  // A place behind the sloped front: n in from the face, u up along it from the bar's middle
+  let in_y = formula(n, u, is: front_y + bar_z * slant + n * cos(lean) + u * sin(lean))
+  let in_z = formula(n, u, is: bar_z - n * sin(lean) + u * cos(lean))
+  let bar_l = 8 * led_pitch
+  let pocket_l = stick_l + 1 mm
+  // why: close to the corner's own center, so the posts stay inside the slope
+  let post_x = width / 2 - corner + 0.4 mm
+  let post_y = depth / 2 - corner + 0.4 mm
+  // The ESP32 hangs under the top, chips down, so its buttons and USB socket face the base
+  // why: its socket rests on the slot's edge, which leaves the board a thin bed of glue
+  let well_floor = roof - well_relief
+  let esp_z = well_floor - usb_step
+  let usb_z = esp_z - 1.6 mm
+  let usb_inner = back_y - well_floor * slant - wall_x
+  let well_front = usb_inner - well_l
+  let esp_back = usb_inner - (well_l - esp_l) / 2
+  let slot_back = led_n + stick_t + 0.4 mm
+  let slot_top = stick_w / 2 + 0.6 mm
+  let frame_n = slot_back + 2.4 mm
+  let frame_top_y = in_y(frame_n, slot_top + 2.4 mm)
+  let frame_top_z = in_z(frame_n, slot_top + 2.4 mm)
+  // why: the front pair of posts stands behind the light strip, not beside it, which lets the box be narrower
+  let post_front_y = frame_top_y + 5.4 mm
+  // why: just clear of the light frame, so the screen drops straight in
+  let oled_y = frame_top_y + 0.7 mm + oled_h / 2
+
+  // The rounded outline, seen from above, standing on the base
+  sketch outline_plan on xy(base_t) { outline = rect(width - 2 * base_t * slant, depth - 2 * base_t * slant, corner: corner - base_t * slant) }
+  body = extrude(outline_plan, height - base_t, draft: lean)
+
+  // why: a bevel, not a fillet, since this edge prints on the bed
+  top_edge = chamfer(edges(body.end, body.sides), 1.4 mm)
+
+  // Hollow, open underneath
+  hollow = shell(open: body.start, wall: wall)
+
+  // The top's inner side, seen from below
+  frame inner = place(origin: [0, 0, roof], z: [0, 0, -1], x: [-1, 0, 0])
+
+  // Four posts take the base's screws
+  sketch post_plan on xy(base_t) { posts = repeat(circle(d: 7.6 mm), at: [[-post_x, post_front_y], [post_x, post_front_y], [-post_x, post_y], [post_x, post_y]]) }
+  posts = extrude(post_plan, height - base_t - 1 mm)
+  post_holes = hole(posts.start, at: [[-post_x, post_front_y, base_t], [post_x, post_front_y, base_t], [-post_x, post_y, base_t], [post_x, post_y, base_t]], d: pilot, depth: 10 mm)
+
+  // Corner walls that center the OLED board behind its window
+  sketch cradle_plan on inner {
+    // why: runs 2.5 mm further forward, into the light frame, so no sliver is left between them
+    block = rect(oled_w + 2 * gap + 3.2 mm, oled_h + 2 * gap + 5.7 mm, center: [0, oled_y - 1.25 mm])
+    pocket = rect(oled_w + 2 * gap, oled_h + 2 * gap, center: [0, oled_y])
+    sides = rect(oled_w + 10 mm, oled_h - 10 mm, center: [0, oled_y])
+    ends = rect(oled_w - 10 mm, oled_h + 10 mm, center: [0, oled_y])
+    corners = block - pocket - sides - ends
+  }
+  cradle = extrude(cradle_plan, oled_stack - 0.3 mm)
+
+  // Two bosses that the clamp plate screws onto
+  sketch boss_plan on inner { bosses = repeat(circle(d: 8 mm), at: [[-clamp_x, oled_y], [clamp_x, oled_y]]) }
+  bosses = extrude(boss_plan, clamp_n - wall)
+  frame boss_top = place(origin: [0, 0, clamp_z], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch boss_holes_plan on boss_top { holes = repeat(circle(d: pilot), at: [[-clamp_x, oled_y], [clamp_x, oled_y]]) }
+  boss_holes = cut(boss_holes_plan, depth: 6.6 mm)
+
+  // The light frame, a thick wall behind the front face
+  // why: white plastic passes light, so its walls are over three times the skin
+  // why: its top ramps up to the roof at about 45 degrees, so it prints upside down with no supports
+  sketch light_frame_side on yz {
+    frame_block = polygon([[front_y + base_t * slant + 1 mm, base_t], [front_y + base_t * slant + frame_n / cos(lean), base_t], [frame_top_y, frame_top_z], [frame_top_y - (roof - frame_top_z), roof], [front_y + roof * slant + 1 mm, roof]])
+  }
+  light_frame = extrude(light_frame_side, pocket_l + 3.6 mm, both: true)
+  // The strip slides up into this slot from below; a lip holds its upper edge
+  // why: stops just behind the light frame, clear of the front screw posts
+  let slot_n = frame_n + 1.4 mm
+  sketch slot_side on yz {
+    slot = polygon([
+      [in_y(led_n, -12 mm), in_z(led_n, -12 mm)], [in_y(slot_n, -12 mm), in_z(slot_n, -12 mm)],
+      [in_y(slot_n, slot_top - 3 mm), in_z(slot_n, slot_top - 3 mm)], [in_y(slot_back, slot_top - 3 mm), in_z(slot_back, slot_top - 3 mm)],
+      [in_y(slot_back, slot_top), in_z(slot_back, slot_top)], [in_y(led_n, slot_top), in_z(led_n, slot_top)]])
+  }
+  strip_slot = cut(slot_side, depth: pocket_l, both: true)
+  // Room for the solder joints at the strip's DIN end, on the left as seen from the front
+  frame slot_open = place(origin: [0, in_y(slot_n, 0 mm), in_z(slot_n, 0 mm)], z: [0, cos(lean), -sin(lean)], x: [-1, 0, 0])
+  sketch solder_plan on slot_open { solder_room = rect(9 mm, slot_top + 12 mm, center: [pocket_l / 2 - 4.5 mm, (slot_top - 12 mm) / 2]) }
+  solder_room = cut(solder_plan, depth: slot_n - led_n)
+  // Eight cells stop at a thin skin, which glows as one bar
+  // why: thin ribs keep each light in its own cell, so the bar fills in clear steps, and they stiffen the skin
+  let rib = 0.84 mm
+  frame cell_top = place(origin: [0, in_y(led_n, 0 mm), in_z(led_n, 0 mm)], z: [0, cos(lean), -sin(lean)], x: [-1, 0, 0])
+  sketch cell_plan on cell_top {
+    cells = repeat(rect(led_pitch - rib, glow_d), at: row(from: [-3.5 * led_pitch, light_off], to: [3.5 * led_pitch, light_off], count: 8))
+  }
+  cells = cut(cell_plan, depth: led_n - glow_skin)
+  // The ribs end short of the lights, which stand about 1.5 mm off their board
+  // why: open at the bottom, so nothing has to print in mid-air
+  let room_top = light_off + glow_d / 2
+  // Wide enough for the solder joints beside the end lights, and the small parts below them
+  let room_l = 7 * led_pitch + 6.9 mm
+  sketch chip_room_plan on cell_top { chip_room = rect(room_l, room_top + 12 mm, center: [0, (room_top - 12 mm) / 2]) }
+  chip_room = cut(chip_room_plan, depth: 2 mm)
+
+  // The screen window, beveled so its edge doesn't shade the pixels
+  sketch window_plan on xy(height) { window = rect(31 mm, 16.4 mm, center: [0, oled_y + lit_shift], corner: 1.2 mm) }
+  window = cut(window_plan, depth: wall + 1 mm)
+  bevel = chamfer(edges(body.end, window.walls), 1.4 mm)
+
+  // why: the louvres slope down toward the outside, so a drip runs out, not in
+  let louvre = formula(face, way, z, is: polygon([
+    [face + way * 1.5 mm, z - 1.9 mm], [face + way * 1.5 mm, z - 0.1 mm],
+    [face - way * 4 mm, z + 2.4 mm], [face - way * 4 mm, z + 0.6 mm]]))
+  // Three rows, spaced to end just under the roof
+  let row_low = 5.8 mm
+  let row_high = height - 4.6 mm
+  let row_middle = (row_low + row_high) / 2
+  // The sensor breathes through its own louvres in the left side
+  // why: behind the clamp's screw instead of beside it, which lets the box be narrower
+  let bay_y = oled_y + 19.9 mm
+  sketch side_louvre on xz(-bay_y) {
+    low = louvre(-width / 2 + row_low * slant, -1, row_low)
+    middle = louvre(-width / 2 + row_middle * slant, -1, row_middle)
+    high = louvre(-width / 2 + row_high * slant, -1, row_high)
+  }
+  // Three short columns bridge better than one wide slot
+  side_louvres = cut(side_louvre, depth: 7 mm, both: true)
+  more_side_louvres = repeat(side_louvres, at: [[0, 0, 0], [0, -9 mm, 0], [0, 9 mm, 0]])
+
+  // Warm air leaves through matching louvres in the right side
+  // why: the sensor's own air comes in on the left, so the two stay as far apart as possible
+  right_louvres = mirror(side_louvres + more_side_louvres, across: yz)
+
+  // An upright pad inside the sloped back, so the USB socket meets a square face
+  sketch usb_wall_side on yz { wedge = polygon([[usb_inner, base_t], [back_y - base_t * slant - 1 mm, base_t], [back_y - (roof + 0.6 mm) * slant - 1 mm, roof + 0.6 mm], [usb_inner, roof + 0.6 mm]]) }
+  usb_wall = extrude(usb_wall_side, well_w + 2.52 mm, both: true)
+
+  // The ESP32's well: a low wall on three sides, with the upright pad as the fourth
+  // why: the walls take the push and pull of a USB cable, so the glue only stops the board falling out
+  sketch well_plan on inner {
+    well_block = rect(well_w + 2.52 mm, well_l + 1.76 mm, center: [0, (usb_inner + 0.5 mm + well_front - 1.26 mm) / 2])
+    well_pocket = rect(well_w, well_l + 1 mm, center: [0, (usb_inner + 1 mm + well_front) / 2])
+    well = well_block - well_pocket
+  }
+  well = extrude(well_plan, well_deep + well_relief)
+  // The raised floor, which the board is glued to, between its two rows of solder joints
+  sketch glue_floor_plan on inner { glue_floor = rect(12 mm, well_l + 1 mm, center: [0, (usb_inner + well_front) / 2]) }
+  glue_floor = extrude(glue_floor_plan, well_relief)
+
+  // USB-C: a pocket for the plug's body, then a notch that drops over the socket
+  frame back_face = place(origin: [0, back_y, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch plug_plan on back_face { plug = rect(12.6 mm, 7 mm, center: [0, usb_z], corner: 3 mm) + rect(12.6 mm, usb_z - base_t + 1 mm, center: [0, (usb_z + base_t - 1 mm) / 2]) }
+  plug_pocket = cut(plug_plan, depth: back_y - usb_inner - 1.1 mm)
+  sketch notch_plan on back_face { notch = rect(usb_slot, esp_z + 3 mm, center: [0, (esp_z - 3 mm) / 2], corner: 1.5 mm) }
+  usb_notch = cut(notch_plan, depth: back_y - usb_inner + 0.5 mm)
+
+  // The middle of the strip's back, for its solder pads
+  let led_y = in_y(led_n + stick_t + 0.1 mm, 0 mm)
+  let led_z = in_z(led_n + stick_t + 0.1 mm, 0 mm)
+
+  // Where the other parts sit
+  frame oled_seat = place(origin: [0, oled_y, roof - oled_stack], z: [0, 0, -1], x: [-1, 0, 0])
+  frame clamp_seat = place(origin: [0, oled_y, clamp_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame led_seat = place(origin: [0, in_y(led_n, 0 mm), in_z(led_n, 0 mm)], z: [0, cos(lean), -sin(lean)], x: [-1, 0, 0])
+  // The board lies chips down, with its pin side up
+  frame esp_seat = place(origin: [0, esp_back, esp_z + esp_pcb], z: [0, 0, 1], x: [1, 0, 0])
+  frame base_seat = place(origin: [0, 0, base_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.end, at: [0, 30 mm])
+}

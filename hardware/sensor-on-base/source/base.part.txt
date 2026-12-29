@@ -1,0 +1,119 @@
+partdown 3
+part "Base" {
+  material "PETG"
+  color "#f5f5f2"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+
+  use shell = part("shell.part")
+  // rough: thickness not measured
+  // The user measured these four
+  param esp_stack = 3 mm in 2.4..4.5 mm "ESP32 board plus its parts, without the USB connector"
+  param usb_out = 1.6 mm in 0.5..2 mm "How far the USB connector sticks out"
+  param button_in = 8 mm in 3..14 mm "Buttons, from the board's USB edge"
+  param button_side = 7.5 mm in 1.5..7.6 mm "Buttons, from the board's sides"
+  use sensor = part("sensor.part")
+  // why: the user wants to solder the sensor before fitting it, so its joints and wires drop in from above
+  param wire_slot = 3.6 mm in 2.6..3.8 mm "Width of the sensor's wire slot"
+  param tie_span = 23 mm in 16..23.5 mm "Zip-tie slots, center to center"
+  // why: the user wants a lip around the bottom
+  param lip_d = 2.5 mm in 2..2.8 mm "Diameter of the round lip"
+
+  let t = shell.base_t
+  let board_z = shell.esp_z
+  let esp_w = shell.esp_w
+  let button_x = esp_w / 2 - button_side
+  // The board's USB edge, just inside the back wall
+  let esp_back = shell.esp_back
+
+  sketch plan on xy { outline = rect(shell.width, shell.depth, corner: shell.corner) }
+  // Its edge carries on the slope of the shell
+  plate = extrude(plan, t, draft: shell.lean)
+
+  // A thin round bead that runs all the way round the bottom, like a cord
+  // why: the user wants the lip's cross section to be a circle
+  // why: thin enough that its top stays below a plugged-in USB cable
+  let bead_out = 0.4 mm
+  let bead_x = shell.width / 2 + bead_out
+  let bead_y = shell.depth / 2 + bead_out
+  sketch lip_section on xz { bead = circle(d: lip_d, center: [bead_x, lip_d / 2]) }
+  lip = sweep(lip_section, along: [[bead_x, 0, lip_d / 2], [bead_x, bead_y, lip_d / 2], [-bead_x, bead_y, lip_d / 2], [-bead_x, -bead_y, lip_d / 2], [bead_x, -bead_y, lip_d / 2], [bead_x, 0, lip_d / 2]], bend: shell.corner + bead_out)
+
+  // This post fills the slot under the USB socket and stops just short of it
+  // why: it backs up the glue, so the board can't drop out of its well in the lid
+  sketch pad_plan on xy(t) { usb_pad = rect(shell.usb_slot - 0.6 mm, 6.2 mm, center: [0, esp_back - 2 mm]) }
+  usb_pad = extrude(pad_plan, board_z - 3.2 mm - 0.15 mm - t)
+  // A guide leads the paperclip up to the buttons, and braces the post
+  let guide_front = esp_back - button_in - 2.2 mm
+  let guide_back = esp_back - 4.6 mm
+  sketch guide_plan on xy(t) { button_guide = rect(7.6 mm, guide_back - guide_front, center: [0, (guide_back + guide_front) / 2]) }
+  button_guide = extrude(guide_plan, board_z - 3.2 mm - 0.15 mm - t)
+
+  // Pinholes for a paperclip, straight up through the guide to the BOOT and RESET buttons
+  // why: 2 mm wide, since the buttons are close together and the holes need a wall between them
+  pinholes = hole(plate.bottom, at: [[-button_x, esp_back - button_in, 0], [button_x, esp_back - button_in, 0]], d: 2 mm)
+  // Names cut into the underside, beside their pinholes
+  // why: with the USB connector up and the parts facing you, the user's BOOT button is on the left, so it's at +X here
+  sketch label_plan on plate.bottom {
+    boot = text("BOOT", height: 4.5 mm, font: bold, at: [button_x + 2.6 mm, button_in - esp_back - 2.25 mm], align: left)
+    reset = text("RESET", height: 4.5 mm, font: bold, at: [-button_x - 2.6 mm, button_in - esp_back - 2.25 mm], align: right)
+  }
+  labels = cut(label_plan, depth: 0.6 mm)
+
+  // Two fingers keep the light strip upright in its slot
+  // why: they lean with the strip, and still slide in straight as the base closes
+  let behind = (shell.led_n + shell.stick_t) / cos(shell.lean)
+  let finger_y = formula(z, is: shell.front_y + z * shell.slant + behind + 0.3 mm)
+  // The strip's lower edge sits in this groove, which is deeper back where its wires leave
+  let groove_y = shell.front_y + t * shell.slant
+  sketch groove_plan on plate.top {
+    groove = rect(shell.pocket_l + 0.6 mm, 4 mm, center: [0, groove_y + behind - 1.5 mm])
+    wires = rect(9.6 mm, 5 mm, center: [4.8 mm - shell.pocket_l / 2 - 0.3 mm, groove_y + behind + 2 mm])
+    strip_groove = groove + wires
+  }
+  strip_groove = cut(groove_plan, depth: 1.2 mm)
+  sketch finger_plan on yz {
+    finger = polygon([[finger_y(t - 1.4 mm), t - 1.4 mm], [finger_y(t) + 5 mm, t - 1.4 mm], [finger_y(t) + 5 mm, t], [finger_y(t + 5.2 mm) + 2 mm, t + 5.2 mm], [finger_y(t + 5.2 mm), t + 5.2 mm]])
+  }
+  middle_finger = extrude(finger_plan, 6 mm, both: true)
+  fingers = repeat(middle_finger, at: [[0, 0, 0], [16 mm, 0, 0]])
+
+  // The sensor's own bay: a wall that carries it, closed at both ends
+  // why: keeps the ESP32's warm air off the sensor
+  let bay_x = -shell.width / 2 + 11 mm
+  let bay_y = shell.bay_y
+  let bay_l = 29 mm
+  let bay_h = shell.roof - 0.5 mm - t
+  // The bay's ends follow the slope of the shell's inside, 0.3 mm clear
+  let side_x = formula(z, is: -shell.width / 2 + z * shell.slant + shell.wall_x + 0.3 mm)
+  sketch bay_plan on xy(t) { carrier = rect(2.4 mm, bay_l, center: [bay_x + 1.2 mm, bay_y]) }
+  bay = extrude(bay_plan, bay_h)
+  let bay_end = formula(way, is: polygon([[side_x(t), t], [bay_x + 1 mm, t], [bay_x + 1 mm, t + bay_h], [side_x(t + bay_h), t + bay_h]]))
+  sketch front_end_plan on xz(bay_l / 2 - 1.6 mm - bay_y) { front_end = bay_end(1) }
+  front_end = extrude(front_end_plan, 1.6 mm)
+  sketch back_end_plan on xz(-bay_l / 2 - bay_y) { back_end = bay_end(1) }
+  back_end = extrude(back_end_plan, 1.6 mm)
+  // The sensor lies on its side, just above the base, with its pins in an upright row toward the front
+  // why: the user wants the case low, and this way the board is only 10.65 mm tall
+  let sensor_z = t + 0.1 mm + sensor.board_w / 2
+  // why: here its wires come out in the open space beside the ESP32
+  let pin_y = bay_y - 5.5 mm
+  // A slot open at the top: the soldered joints stand in it, and the board covers it
+  sketch wire_slot_plan on yz(bay_x + 3 mm) { wire_way = rect(wire_slot, bay_h, center: [pin_y, t + 0.4 mm + bay_h / 2]) }
+  wire_slot_cut = cut(wire_slot_plan, depth: 4 mm)
+  // A zip tie passes through these and over the board's lower edge
+  // why: low, so the tie stays off the metal sensor in the middle of the board
+  sketch tie_plan on yz(bay_x + 3 mm) { ties = repeat(rect(1.8 mm, 3.6 mm), at: [[bay_y - tie_span / 2, t + 1.8 mm], [bay_y + tie_span / 2, t + 1.8 mm]]) }
+  tie_slots = cut(tie_plan, depth: 4 mm)
+
+  // Four M3 screws from below, heads sunk flush
+  let px = shell.post_x
+  let py = shell.post_y
+  let front = shell.post_front_y
+  screw_holes = hole(plate.bottom, at: [[-px, front, 0], [px, front, 0], [-px, py, 0], [px, py, 0]], d: 3.4 mm, counterbore_d: 6.4 mm, counterbore_depth: 1.6 mm)
+
+  frame print_bed = place(plate.bottom, at: [0, 0])
+  frame seat = place(origin: [0, 0, t], z: [0, 0, 1], x: [1, 0, 0])
+  frame sensor_seat = place(origin: [bay_x, pin_y, sensor_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame screw_seats = axis(screw_holes, at: screw_holes[0].counterbore_floor)
+}

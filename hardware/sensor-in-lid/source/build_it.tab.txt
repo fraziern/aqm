@@ -1,0 +1,586 @@
+{
+ "title": "Build it",
+ "about": "Print, solder and screw it together",
+ "show": "build",
+ "format": "4.161",
+ "buy": [
+  {
+   "name": "{material} filament, white",
+   "parts": [
+    "shell.part",
+    "base.part",
+    "clamp.part"
+   ],
+   "note": "Plain white, not clear or glitter-filled. The bar glows through a thin wall. About {parts.mass as mass}, for: {parts}",
+   "inputs": [
+    "material = PETG"
+   ]
+  },
+  {
+   "name": "Stranded silicone wire, 28 AWG",
+   "note": "Six colors: red, black, yellow, blue, orange and white. About 30 cm of each. Solid wire is too stiff to fold into this case."
+  },
+  {
+   "name": "Resistor, 330 ohm, 1/4 W",
+   "note": "Goes in the strip's data wire.",
+   "count": 1
+  },
+  {
+   "name": "Diode, 1N4007",
+   "note": "A 1N4001 works the same. It lowers the strip's supply a little, so the ESP32's 3.3 V signal suits it better.",
+   "count": 1
+  },
+  {
+   "name": "Heat-shrink tubing, 2 mm and 3 mm",
+   "note": "The 3 mm size fits over the diode."
+  },
+  {
+   "name": "Polyimide (Kapton) tape",
+   "note": "Covers the bare solder joints on the boards."
+  },
+  {
+   "name": "Desoldering braid",
+   "note": "Only if your boards came with header pins soldered on."
+  },
+  {
+   "name": "Glue for the ESP32: 5-minute epoxy, or hot glue",
+   "note": "Epoxy is permanent. Hot glue can be pried off later, but may soften if the board runs hot. Don't use silicone or super glue, since their vapors can upset the gas sensor."
+  },
+  {
+   "name": "Electronics solder"
+  },
+  {
+   "name": "USB-C cable and 5 V phone charger",
+   "note": "The cable must carry data, to load the program.",
+   "count": 1
+  },
+  {
+   "name": "Aluminum foil tape or matte black paint",
+   "note": "Optional. Only if light leaks through the white walls."
+  }
+ ],
+ "tools": [
+  "Soldering iron",
+  "Wire strippers and flush cutters",
+  "Safety glasses",
+  "Multimeter",
+  "Phillips screwdriver for M3 screws",
+  "Computer, to load the program"
+ ],
+ "inputs": [
+  "shell.width = 76 mm",
+  "shell.height = 18 mm",
+  "shell.depth = 84 mm",
+  "clamp_screws.length = 8 mm",
+  "base_screws.length = 8 mm",
+  "33 mm <= shell.oled_w <= 38 mm",
+  "32 mm <= shell.oled_h <= 36 mm",
+  "22 mm <= shell.esp_l <= 23.5 mm",
+  "17.5 mm <= shell.esp_w <= 18.4 mm",
+  "shell.stick_l <= 57.8 mm",
+  "shell.stick_w <= 11.2 mm",
+  "sensor.board_h <= 14 mm",
+  "shell.lean = 15 deg",
+  "sensor.board_w <= 11.5 mm"
+ ],
+ "before": [
+  {
+   "title": "Measure your four boards",
+   "note": "Do this before you print.\nCheck the width, height and thickness of the screen, ESP32 and light strip, and the light strip's LEDs. They should be about 7 mm apart from center to center, and their middles about 3 mm from one long edge. Its tray takes about 0.5 mm extra all round.\nCheck the sensor board too. It lies on its side, with its pins in an upright row. There is room for a board up to 11.5 mm wide and 14 mm long, measured along the pins and away from them, and 1 to 1.7 mm thick.\nIf yours differ from the sizes in the Editor's Parts list, change them there first."
+  }
+ ],
+ "steps": [
+  {
+   "title": "Remove the header pins",
+   "note": "Skip this for any board that came without pins.\nWear eye protection, since cut pins fly.\nSlide or snip off the black plastic strip first. Then heat each pin and pull it out, one at a time.\nClear the holes with desoldering braid. Don't force a pin, or the pad can lift.\nIf one won't come out, snip it to 2 mm or less on both sides.",
+   "show": [
+    "esp32"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "body": "esp32",
+    "at": [
+     [
+      "-7.62 mm",
+      "shell.esp_back - 2.71 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "-7.62 mm",
+      "shell.esp_back - 10.33 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "-7.62 mm",
+      "shell.esp_back - 17.95 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "7.62 mm",
+      "shell.esp_back - 2.71 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "7.62 mm",
+      "shell.esp_back - 10.33 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "7.62 mm",
+      "shell.esp_back - 17.95 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Solder wires to the ESP32",
+   "note": "Cut two wires each of red, black, yellow and blue, and one orange, about 15 cm long. Strip 2 mm off the ends.\nPut both reds in 3V3, both yellows in GPIO 4 and both blues in GPIO 5. Orange goes in GPIO 6.\nThere is one GND hole, so join both blacks and a third one, for the strip, to one short black wire. Solder that to GND and cover the joint.\nSolder the diode to a short wire from 5V, with its stripe away from the board. Solder the white wire to the stripe end. Cover the whole diode with heat-shrink.\nOnly the white wire may go to 5V. Go by the names printed on your board.\nThe board's plain side gets glued into the lid, so bring every wire out on the side with the chips. Solder on the plain side, and trim there to 2 mm or less. Those joints sit in the two grooves of its well.",
+   "show": [
+    "esp32"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "body": "esp32",
+    "at": [
+     [
+      "-7.62 mm",
+      "shell.esp_back + -2.71 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "-7.62 mm",
+      "shell.esp_back + -5.25 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "-7.62 mm",
+      "shell.esp_back + -7.79 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "-7.62 mm",
+      "shell.esp_back + -10.33 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "7.62 mm",
+      "shell.esp_back + -2.71 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ],
+     [
+      "7.62 mm",
+      "shell.esp_back + -5.25 mm",
+      "shell.esp_z + shell.esp_pcb"
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Wire the light strip",
+   "note": "Use the end marked DIN or IN, not DOUT. If only arrows are printed, they point away from the DIN end.\nSolder white to 5V (or VCC), and black to GND.\nSolder the 330 ohm resistor into the orange wire, a little way from the strip, and cover it with heat-shrink. Then solder orange to DIN.\nKeep the solder low, and run the wires off the back, not over the LEDs.",
+   "show": [
+    "status_light"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "body": "status_light",
+    "at": [
+     [
+      "2 mm - shell.stick_l / 2",
+      "shell.led_y + (-3.75 mm) * sin(shell.lean)",
+      "shell.led_z + (-3.75 mm) * cos(shell.lean)"
+     ],
+     [
+      "2 mm - shell.stick_l / 2",
+      "shell.led_y + (-1.25 mm) * sin(shell.lean)",
+      "shell.led_z + (-1.25 mm) * cos(shell.lean)"
+     ],
+     [
+      "2 mm - shell.stick_l / 2",
+      "shell.led_y + (1.25 mm) * sin(shell.lean)",
+      "shell.led_z + (1.25 mm) * cos(shell.lean)"
+     ]
+    ],
+    "from": "+y"
+   }
+  },
+  {
+   "title": "Solder the screen",
+   "note": "Bring one red, black, yellow and blue wire in from the back of the board, the side without the glass.\nRed to VCC, black to GND, yellow to SDA, blue to SCL. The order differs between boards, so match the names, not the picture.\nTrim the joints to 2 mm or less, and flush on the glass side.\nBend the wires flat, then cover the joints with tape.",
+   "show": [
+    "oled"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "body": "oled",
+    "at": [
+     [
+      "-3.81 mm",
+      "shell.oled_y + shell.oled_h / 2 - 1.6 mm",
+      "shell.roof - oled.stack - 2 mm"
+     ],
+     [
+      "-1.27 mm",
+      "shell.oled_y + shell.oled_h / 2 - 1.6 mm",
+      "shell.roof - oled.stack - 2 mm"
+     ],
+     [
+      "1.27 mm",
+      "shell.oled_y + shell.oled_h / 2 - 1.6 mm",
+      "shell.roof - oled.stack - 2 mm"
+     ],
+     [
+      "3.81 mm",
+      "shell.oled_y + shell.oled_h / 2 - 1.6 mm",
+      "shell.roof - oled.stack - 2 mm"
+     ]
+    ],
+    "from": "-z"
+   }
+  },
+  {
+   "title": "Solder the sensor",
+   "note": "Do this away from the lid. The joints slide into its wall later, through an open slot.\nSolder the other red, black, yellow and blue wires to the back of the sensor board: red to VCC (or VIN), black to GND, yellow to SDA, blue to SCL.\nTrim the joints to 2 mm or less. Keep flux, solder smoke and fingers off the metal sensor, and never wash it with alcohol.",
+   "show": [
+    "sensor"
+   ],
+   "do": {
+    "tool": "soldering_iron",
+    "body": "sensor",
+    "at": [
+     [
+      "shell.bay_x + 2 mm",
+      "shell.pin_y",
+      "shell.sensor_z - 3.81 mm"
+     ],
+     [
+      "shell.bay_x + 2 mm",
+      "shell.pin_y",
+      "shell.sensor_z - 1.27 mm"
+     ],
+     [
+      "shell.bay_x + 2 mm",
+      "shell.pin_y",
+      "shell.sensor_z + 1.27 mm"
+     ],
+     [
+      "shell.bay_x + 2 mm",
+      "shell.pin_y",
+      "shell.sensor_z + 3.81 mm"
+     ]
+    ],
+    "from": "+x"
+   }
+  },
+  {
+   "title": "Test it before you close it",
+   "note": "Do this with all the boards spread out on a dry, non-metal surface.\nBefore any power, use the multimeter to check that 3V3 and 5V don't beep against GND.\nPlug the ESP32 into your computer and load the program, with SDA on 4, SCL on 5 and the strip's data on 6. It also needs the Adafruit NeoPixel library.\nThe screen should light up. If not, unplug it and check each wire's name at both ends.\nThe bar stays dark while it warms up, then fills from the DIN end. All eight blinking red means the sensor isn't answering.\nUnplug it, then cover every bare joint with tape or heat-shrink.",
+   "do": "laptop",
+   "wires": [
+    {
+     "color": [
+      "black",
+      "red",
+      "blue",
+      "yellow"
+     ],
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      [
+       "esp32",
+       "7.62 mm",
+       "-5.25 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "7.62 mm",
+       "-7.79 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "-7.62 mm",
+       "-2.71 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "7.62 mm",
+       "-10.33 mm",
+       "{shell.esp_pcb}"
+      ]
+     ],
+     "to": [
+      [
+       "oled",
+       "-3.81 mm",
+       "{shell.oled_h / 2 - 1.6 mm}",
+       "-2 mm"
+      ],
+      [
+       "oled",
+       "-1.27 mm",
+       "{shell.oled_h / 2 - 1.6 mm}",
+       "-2 mm"
+      ],
+      [
+       "oled",
+       "1.27 mm",
+       "{shell.oled_h / 2 - 1.6 mm}",
+       "-2 mm"
+      ],
+      [
+       "oled",
+       "3.81 mm",
+       "{shell.oled_h / 2 - 1.6 mm}",
+       "-2 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "red",
+      "black",
+      "blue",
+      "yellow"
+     ],
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      [
+       "esp32",
+       "7.62 mm",
+       "-7.79 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "7.62 mm",
+       "-5.25 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "-7.62 mm",
+       "-2.71 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "7.62 mm",
+       "-10.33 mm",
+       "{shell.esp_pcb}"
+      ]
+     ],
+     "to": [
+      [
+       "sensor",
+       "-3.81 mm",
+       0,
+       "-2 mm"
+      ],
+      [
+       "sensor",
+       "-1.27 mm",
+       0,
+       "-2 mm"
+      ],
+      [
+       "sensor",
+       "1.27 mm",
+       0,
+       "-2 mm"
+      ],
+      [
+       "sensor",
+       "3.81 mm",
+       0,
+       "-2 mm"
+      ]
+     ],
+     "via": [
+      ["-17 mm", "12 mm", "5 mm"], ["-20 mm", "7.5 mm", "5.5 mm"]
+     ]
+    },
+    {
+     "color": [
+      "white",
+      "black",
+      "orange"
+     ],
+     "d": "1.2 mm",
+     "ends": [
+      "solder",
+      "solder"
+     ],
+     "from": [
+      [
+       "esp32",
+       "7.62 mm",
+       "-2.71 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "7.62 mm",
+       "-5.25 mm",
+       "{shell.esp_pcb}"
+      ],
+      [
+       "esp32",
+       "-7.62 mm",
+       "-5.25 mm",
+       "{shell.esp_pcb}"
+      ]
+     ],
+     "to": [
+      [
+       "status_light",
+       "{2 mm - shell.stick_l / 2}",
+       "-3.75 mm",
+       "{-shell.stick_t - 0.1 mm}"
+      ],
+      [
+       "status_light",
+       "{2 mm - shell.stick_l / 2}",
+       "-1.25 mm",
+       "{-shell.stick_t - 0.1 mm}"
+      ],
+      [
+       "status_light",
+       "{2 mm - shell.stick_l / 2}",
+       "1.25 mm",
+       "{-shell.stick_t - 0.1 mm}"
+      ]
+     ],
+     "via": [
+      [
+       "-15 mm",
+       "14 mm",
+       "4.6 mm"
+      ],
+      [
+       "-15 mm",
+       "-3 mm",
+       "4.6 mm"
+      ],
+      [
+       "-20 mm",
+       "-22 mm",
+       "4.6 mm"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Lay the screen in the shell",
+   "note": "Turn the shell upside down on a soft cloth, front face toward you.\nPeel off the screen's film.\nLay it glass down between the corner walls, with its wires toward the back.",
+   "moves": [
+    {
+     "on": "shell",
+     "up": "-z"
+    },
+    {
+     "add": "oled",
+     "on": "shell",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Screw the clamp in",
+   "note": "Slip it past the wires, with its open side toward them.\nThe four pads rest on the screen board. Check that no wire is under a pad.\nTurn both screws in by hand, a little at a time. Stop as soon as the plate is snug, since the glass can crack.",
+   "moves": [
+    {
+     "add": "clamp",
+     "on": "shell",
+     "from": "-z"
+    },
+    {
+     "add": "clamp_screws",
+     "on": "clamp",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Slide the light strip in",
+   "note": "LEDs toward the front wall, so each faces its own cell.\nThe LEDs sit nearer one long edge. That edge goes in first, so the LEDs are uppermost in the finished monitor. That puts the end marked IN on the left as you look at the front of the finished monitor. With the shell upside down and its front toward you, that is on your right.\nTilt the strip to match the sloped front, then slide it down along the slope until its edge sits under the lip. Don't press on the thin front.",
+   "moves": [
+    {
+     "add": "status_light",
+     "on": "shell",
+     "from": [0, -0.2588, -0.9659]
+    }
+   ]
+  },
+  {
+   "title": "Glue the ESP32 into its well",
+   "note": "Load the program and finish the test first, since this may be permanent. Keep the sensor in another room until the glue has set and the smell has gone.\nTry the board dry. Its plain side goes down onto the raised floor, chips and buttons facing you, with the USB socket resting in the slot at the back.\nPut two pea-sized dabs on the raised floor, one in the middle and one toward the screen. Keep the glue away from the USB socket, and out of the grooves beside the floor.\nPress the board in and hold it level until the glue grips. Wipe off any that squeezes up near the buttons or the socket.\nLead the wires out over the low wall, toward the screen.",
+   "moves": [
+    {
+     "add": "esp32",
+     "on": "shell",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Slide the sensor into the lid",
+   "note": "Wait until the ESP32's glue has set and its smell has gone.\nThe board stands on its side in two grooves in the lid, just inside the louvres on the left (on your right with the lid upside down and its front toward you). Its row of joints goes toward the light strip, and its metal sensor faces the louvres.\nHold the board by its edges. Line up the joints with the open slot in the wall, and slide the board down until it stops. The wires come out through the slot, on the side toward the ESP32.\nIt should slide with light pressure. If it's tight, scrape the grooves lightly instead of forcing it. Nothing else holds it until the base is on, so keep the lid upside down.\nKeep glue and fingers off the metal sensor.",
+   "moves": [
+    {
+     "add": "sensor",
+     "on": "shell",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Close the base",
+   "note": "Lay the diode, resistor and spare wire flat on the base under the screen. There is about 4 mm of height under the clamp, and less than 3 mm under its two screws, so don't stack them or run them under the screws.\nKeep wires clear of the four screw posts, the screws and the post on the base that comes up under the USB socket.\nLower the base onto the upturned shell. Its post goes into the slot at the USB socket, the strip's edge into the groove at the front, and the two fingers behind the strip.\nLook through the two pinholes: each should show a button. Check that the one by the word BOOT is marked BOOT on your board.\nCheck that no strip wire is under the strip's edge.\nIt should close without force. If it doesn't, open it and move the wire.",
+   "moves": [
+    {
+     "add": "base",
+     "on": "shell",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Screw the base on",
+   "note": "Start all four screws before you tighten any.\nThey cut their own threads, so stop when they're snug.\nPlug it in and check it once more. If light leaks beside the bar, line the outside of the light frame with foil tape or black paint. Keep foil off all metal contacts.",
+   "moves": [
+    {
+     "add": "base_screws",
+     "on": "base",
+     "from": "-z",
+     "by": "screw",
+     "with": "screwdriver"
+    }
+   ]
+  },
+  {
+   "title": "Set it on the table",
+   "note": "Place it near where you work, away from resin and alcohol splashes. The screen faces up, so don't let anything drip on it.\nKeep the louvres on the left and right clear.\nIt learns your room's normal air, so leave it running, and start it in clean air.\nTo store that clean air as its reference, tip it up and hold BOOT for 2 seconds with a paperclip through the pinhole marked BOOT underneath. The one beside it is RESET.\nThe bar fills as VOCs rise: green near usual, amber when raised, red when high. Green does not mean safe. Keep your ventilation, gloves and respirator, whatever it reads.",
+   "moves": [
+    {
+     "on": "shell",
+     "up": "+z"
+    }
+   ]
+  }
+ ]
+}

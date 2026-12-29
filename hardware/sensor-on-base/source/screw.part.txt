@@ -1,0 +1,16 @@
+partdown 3
+part "M3 x 8 screw" {
+  material "304 stainless"
+  color "#b9bcc0"
+  bought
+  designation "M3 x 8 mm pan-head screw"
+  param length = 8 mm in 6..10 mm "Length"
+  sketch shank_plan on xy { rod = circle(d: 2.9 mm) }
+  shank = extrude(shank_plan, length, down: true)
+  sketch head_plan on xy { head = circle(d: 5.6 mm) }
+  head = extrude(head_plan, 1.6 mm)
+  dome = fillet(edges(head.top, head.sides), 0.8 mm)
+  sketch drive_plan on head.top { cross = rect(3 mm, 0.7 mm) + rect(0.7 mm, 3 mm) }
+  drive = cut(drive_plan, depth: 0.9 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

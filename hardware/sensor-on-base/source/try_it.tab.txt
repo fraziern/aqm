@@ -1,0 +1,751 @@
+{
+ "title": "Try it",
+ "about": "Fumes and VOC numbers are illustrative, not simulated",
+ "show": "world",
+ "format": "4.161",
+ "physics": 8,
+ "result": "illustrated",
+ "place": "workbench",
+ "props": {
+  "printer": {
+   "at": [
+    "-165 mm",
+    "70 mm",
+    0
+   ],
+   "fixed": true,
+   "material": "Aluminum 6061",
+   "shapes": [
+    {
+     "box": [
+      "150 mm",
+      "150 mm",
+      "70 mm"
+     ],
+     "at": [
+      0,
+      0,
+      "35 mm"
+     ],
+     "round": "8 mm",
+     "color": "#3d444d",
+     "finish": "matte"
+    },
+    {
+     "box": [
+      "50 mm",
+      "2 mm",
+      "28 mm"
+     ],
+     "at": [
+      0,
+      "-75 mm",
+      "38 mm"
+     ],
+     "round": "1 mm",
+     "color": "#10151c",
+     "finish": "glass"
+    },
+    {
+     "box": [
+      "120 mm",
+      "110 mm",
+      "14 mm"
+     ],
+     "at": [
+      0,
+      "-5 mm",
+      "77 mm"
+     ],
+     "round": "3 mm",
+     "color": "#8d959e",
+     "finish": "metal"
+    },
+    {
+     "box": [
+      "100 mm",
+      "88 mm",
+      "2 mm"
+     ],
+     "at": [
+      0,
+      "-5 mm",
+      "84.5 mm"
+     ],
+     "color": "#d8a24a",
+     "finish": "gloss"
+    },
+    {
+     "box": [
+      "20 mm",
+      "14 mm",
+      "160 mm"
+     ],
+     "at": [
+      0,
+      "54 mm",
+      "150 mm"
+     ],
+     "color": "#9aa2aa",
+     "finish": "metal"
+    },
+    {
+     "box": [
+      "26 mm",
+      "70 mm",
+      "16 mm"
+     ],
+     "at": [
+      0,
+      "25 mm",
+      "196 mm"
+     ],
+     "round": "2 mm",
+     "color": "#6b737c"
+    },
+    {
+     "box": [
+      "90 mm",
+      "70 mm",
+      "10 mm"
+     ],
+     "at": [
+      0,
+      "-5 mm",
+      "184 mm"
+     ],
+     "round": "2 mm",
+     "color": "#a9b0b7",
+     "finish": "metal"
+    },
+    {
+     "cylinder": [
+      "34 mm",
+      "40 mm"
+     ],
+     "at": [
+      "-18 mm",
+      "-5 mm",
+      "159 mm"
+     ],
+     "color": "#c9cdd2",
+     "ghost": true
+    },
+    {
+     "cylinder": [
+      "20 mm",
+      "56 mm"
+     ],
+     "at": [
+      "24 mm",
+      "-5 mm",
+      "151 mm"
+     ],
+     "color": "#c9cdd2",
+     "ghost": true
+    }
+   ]
+  },
+  "hood": {
+   "at": [
+    "-165 mm",
+    "70 mm",
+    "72 mm"
+   ],
+   "mass": "450 g",
+   "material": "Acrylic",
+   "shapes": [
+    {
+     "box": [
+      "146 mm",
+      "2 mm",
+      "190 mm"
+     ],
+     "at": [
+      0,
+      "-72.0 mm",
+      "95.0 mm"
+     ],
+     "color": "#e8791f",
+     "finish": "glass"
+    },
+    {
+     "box": [
+      "146 mm",
+      "2 mm",
+      "190 mm"
+     ],
+     "at": [
+      0,
+      "72.0 mm",
+      "95.0 mm"
+     ],
+     "color": "#e8791f",
+     "finish": "glass"
+    },
+    {
+     "box": [
+      "2 mm",
+      "141 mm",
+      "190 mm"
+     ],
+     "at": [
+      "-72.0 mm",
+      0,
+      "95.0 mm"
+     ],
+     "color": "#e8791f",
+     "finish": "glass"
+    },
+    {
+     "box": [
+      "2 mm",
+      "141 mm",
+      "190 mm"
+     ],
+     "at": [
+      "72.0 mm",
+      0,
+      "95.0 mm"
+     ],
+     "color": "#e8791f",
+     "finish": "glass"
+    },
+    {
+     "box": [
+      "146 mm",
+      "146 mm",
+      "3 mm"
+     ],
+     "at": [
+      0,
+      0,
+      "191.5 mm"
+     ],
+     "color": "#e8791f",
+     "finish": "glass"
+    }
+   ]
+  },
+  "number": {
+   "on": "oled",
+   "at": [
+    0,
+    "shell.lit_shift + 3 mm",
+    "oled.stack + 0.2 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "29 mm",
+      "8.6 mm",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#05080c",
+     "text": "VOC 100",
+     "ink": "#e8f6ff"
+    }
+   ]
+  },
+  "status": {
+   "on": "oled",
+   "at": [
+    0,
+    "shell.lit_shift + -4.3 mm",
+    "oled.stack + 0.2 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "29 mm",
+      "6 mm",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#05080c",
+     "text": "BASELINE",
+     "ink": "#e8f6ff"
+    }
+   ]
+  },
+  "fumes": {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "opacity": 0,
+   "shapes": [
+    {
+     "ghost": true,
+     "tube": [
+      [
+       "-150 mm",
+       "20 mm",
+       "95 mm"
+      ],
+      [
+       "-112 mm",
+       "0 mm",
+       "140 mm"
+      ],
+      [
+       "-76 mm",
+       "-6 mm",
+       "75 mm"
+      ],
+      [
+       "-42 mm",
+       "12 mm",
+       "14 mm"
+      ]
+     ],
+     "d": [
+      "30 mm",
+      "50 mm",
+      "42 mm",
+      "18 mm"
+     ],
+     "flow": "60 mm/s",
+     "color": [
+      "#e9b36a",
+      "#f0d2a4"
+     ],
+     "opacity": 0.4
+    }
+   ]
+  },
+  "cell1": {
+   "on": "status_light",
+   "at": [
+    "-3.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell2": {
+   "on": "status_light",
+   "at": [
+    "-2.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell3": {
+   "on": "status_light",
+   "at": [
+    "-1.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell4": {
+   "on": "status_light",
+   "at": [
+    "-0.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell5": {
+   "on": "status_light",
+   "at": [
+    "0.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell6": {
+   "on": "status_light",
+   "at": [
+    "1.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell7": {
+   "on": "status_light",
+   "at": [
+    "2.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  },
+  "cell8": {
+   "on": "status_light",
+   "at": [
+    "3.5 * shell.led_pitch",
+    "shell.light_off",
+    "shell.led_n + 0.25 mm"
+   ],
+   "shapes": [
+    {
+     "box": [
+      "shell.led_pitch - 0.3 mm",
+      "shell.glow_d",
+      "0.3 mm"
+     ],
+     "ghost": true,
+     "color": "#f5f5f2"
+    }
+   ]
+  }
+ },
+ "grips": {
+  "hood": {
+   "kind": "claw",
+   "at": [
+    0,
+    0,
+    "193 mm"
+   ],
+   "from": [
+    0,
+    -0.6,
+    1
+   ]
+  },
+  "design": {
+   "kind": "claw",
+   "at": [
+    0,
+    "20 mm",
+    "shell.height - 2 mm"
+   ],
+   "from": [
+    0,
+    -0.3,
+    1
+   ]
+  }
+ },
+ "electronics": {
+  "sensors": {
+   "gap": {
+    "track": "hood",
+    "from": [
+     "printer",
+     0,
+     0,
+     "72 mm"
+    ]
+   },
+   "near": {
+    "track": "shell",
+    "from": [
+     "printer",
+     "0 mm",
+     "-5 mm",
+     "90 mm"
+    ]
+   }
+  },
+  "loop": {
+   "open": "clamp((gap - 100 mm) / 60 mm, 0, 1)",
+   "puff": "smooth(open, 0.5 s)",
+   "reach": "clamp(200 mm / max(near, 60 mm), 0.2, 1.6)",
+   "fume": "smooth(open * reach, 0.9 s)",
+   "voc": "100 + 260 * fume",
+   "elevated": "voc >= 150",
+   "high": "voc >= 250"
+  },
+  "outputs": [
+   {
+    "screen": "number",
+    "text": "VOC {voc}"
+   },
+   {
+    "screen": "status",
+    "text": "BASELINE"
+   },
+   {
+    "screen": "status",
+    "when": "elevated",
+    "text": "ELEVATED"
+   },
+   {
+    "screen": "status",
+    "when": "high",
+    "text": "HIGH: VENT"
+   },
+   {
+    "change": "fumes",
+    "opacity": "puff"
+   },
+   {
+    "change": "cell1",
+    "when": "voc >= 1",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell1",
+    "when": "voc >= 150",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell1",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell2",
+    "when": "voc >= 80",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell2",
+    "when": "voc >= 150",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell2",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell3",
+    "when": "voc >= 120",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell3",
+    "when": "voc >= 150",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell3",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell4",
+    "when": "voc >= 150",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell4",
+    "when": "voc >= 150",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell4",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell5",
+    "when": "voc >= 200",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell5",
+    "when": "voc >= 200",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell5",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell6",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell6",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell6",
+    "when": "voc >= 250",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell7",
+    "when": "voc >= 325",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell7",
+    "when": "voc >= 325",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell7",
+    "when": "voc >= 325",
+    "glow": 1,
+    "color": "#ff2d20"
+   },
+   {
+    "change": "cell8",
+    "when": "voc >= 400",
+    "glow": 1,
+    "color": "#22c55e"
+   },
+   {
+    "change": "cell8",
+    "when": "voc >= 400",
+    "glow": 1,
+    "color": "#ffa51f"
+   },
+   {
+    "change": "cell8",
+    "when": "voc >= 400",
+    "glow": 1,
+    "color": "#ff2d20"
+   }
+  ]
+ },
+ "camera": {
+  "from": [
+   "20 deg",
+   "34 deg"
+  ],
+  "at": [
+   "-85 mm",
+   "20 mm",
+   "70 mm"
+  ],
+  "span": "430 mm"
+ },
+ "scenes": [
+  {
+   "title": "Open the printer",
+   "duration": "11 s",
+   "expect": [
+    "hood on printer",
+    "design stays upright"
+   ],
+   "inputs": [
+    "shell.width <= 110 mm",
+    "shell.height <= 45 mm"
+   ],
+   "steps": [
+    {
+     "t": "0.5 s",
+     "for": "2 s",
+     "carry": "hood",
+     "to": [
+      "-322 mm",
+      "20 mm",
+      "1 mm"
+     ],
+     "lift": "260 mm",
+     "button": "Lift the cover"
+    },
+    {
+     "t": "6 s",
+     "for": "2 s",
+     "carry": "hood",
+     "to": [
+      "-165 mm",
+      "70 mm",
+      "73 mm"
+     ],
+     "lift": "330 mm",
+     "button": "Put it back"
+    }
+   ]
+  }
+ ]
+}
