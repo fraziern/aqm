@@ -73,6 +73,10 @@ From a terminal: `pio run -t upload`, then `pio device monitor`. If the upload f
 
 Serial output is CSV at 115200 baud: `seconds,voc_index,nox_index,voc_raw,nox_raw`.
 
+### Fit the readings to the lid
+
+If the lid hides part of the screen, send the letter `r` over serial. A ruler shows for 2 minutes, with ticks 2 rows apart and a number every 8 rows. Set `SCREEN_BOTTOM` at the top of the sketch to the lowest row you can see, then upload again.
+
 ## Troubleshooting
 
 Lines that start with `#` in the serial output are diagnostics. Send the letter `d` to get a report. It repeats every 15 seconds while the screen or sensor is missing.
@@ -107,6 +111,7 @@ Similar reports:
 | 4 / 5 | 150 / 200 and up | Amber |
 | 6 / 7 / 8 | 250 / 325 / 400 and up | Red |
 
+- The bar slowly breathes while it shows a level. Set `BREATH_MS` to 0 for a steady light.
 - The bar is off while the sensor warms up. Green waits for 10 minutes of readings.
 - The whole bar blinks red if the sensor stops responding.
 - Start it in clean air, since it treats the air it starts in as normal.

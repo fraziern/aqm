@@ -29,7 +29,13 @@ const int PIN_LED = 6;
 const int LED_COUNT = 8;             // LEDs on the stick
 const bool LED_FLIP = false;         // true if the bar fills from the wrong end
 const bool BOOT_DEMO = true;         // light show at power-up, about 2 s
-const uint8_t LED_BRIGHTNESS = 80;   // 0 to 255
+const uint8_t LED_BRIGHTNESS = 60;   // 0 to 255
+const uint32_t BREATH_MS = 6000;     // length of one slow breath, 0 = steady light
+const uint8_t BREATH_LOW = 20;       // dimmest point of a breath, 0 to LED_BRIGHTNESS
+
+// Lowest screen row used, 0 to 63. The lid covers the rows from about 48 down.
+// Raise it for a taller graph, or lower it if the bottom is still hidden.
+const int SCREEN_BOTTOM = 46;
 
 const int32_t LEVEL_ELEVATED = 150;  // 100 is the index's "typical air"
 const int32_t LEVEL_HIGH = 250;
@@ -79,6 +85,7 @@ uint16_t history[HISTORY];
 int historyCount = 0;
 int32_t minutePeak = 0;
 
+uint32_t rulerUntil = 0;           // send r to show the ruler for 2 minutes
 uint32_t noticeUntil = 0;
 const char *notice = "";
 
@@ -346,16 +353,38 @@ void centered(const char *s, int y) {
   oled.drawStr((128 - oled.getStrWidth(s)) / 2, y, s);
 }
 
+// Shows which rows the lid hides. Ticks are 2 rows apart, numbered every 8.
+// The outline is the very edge of the screen.
+void drawRuler() {
+  oled.setFont(u8g2_font_5x8_tr);
+  oled.drawFrame(0, 0, 128, 64);
+  for (int x = 8; x < 128; x += 64) {
+    for (int y = 2; y < 63; y += 2) {
+      oled.drawHLine(x, y, y % 8 == 0 ? 20 : 8);
+      if (y % 8) continue;
+      char buf[4];
+      snprintf(buf, sizeof(buf), "%d", y);
+      oled.drawStr(x + 24, y + 4, buf);
+    }
+  }
+  oled.sendBuffer();
+}
+
 void draw() {
   if (oledAddr == 0) return;
   char buf[24];
   oled.clearBuffer();
 
+  if ((int32_t)(rulerUntil - millis()) > 0) {
+    drawRuler();
+    return;
+  }
+
   if (failures >= 3) {     // never leave an old reading on screen
     oled.setFont(u8g2_font_helvB10_tr);
-    centered("SENSOR ERROR", 28);
+    centered("SENSOR ERROR", 20);
     oled.setFont(u8g2_font_5x8_tr);
-    centered("No reading. Check wiring", 46);
+    centered("No reading. Check wiring", 38);
     oled.sendBuffer();
     return;
   }
@@ -372,22 +401,22 @@ void draw() {
   oled.drawStr(60, 8, showNox ? "NOx: VENT" : statusText());
   snprintf(buf, sizeof(buf), "NOx %ld", (long)noxIndex);
   if (noxHigh) {           // black on white
-    oled.drawBox(58, 10, 70, 10);
+    oled.drawBox(58, 9, 70, 9);
     oled.setDrawColor(0);
   }
-  oled.drawStr(60, 18, buf);
+  oled.drawStr(60, 17, buf);
   oled.setDrawColor(1);
   if (cleanRaw > 0) {      // positive = more VOCs than the clean reference
     snprintf(buf, sizeof(buf), "Clean%+ld", (long)(cleanRaw - vocRawAvg));
-    oled.drawStr(60, 28, buf);
+    oled.drawStr(60, 26, buf);
   }
 
+  const int top = 28, bottom = SCREEN_BOTTOM;
   if ((int32_t)(noticeUntil - millis()) > 0) {
-    oled.drawFrame(0, 36, 128, 22);
-    centered(notice, 50);
+    oled.drawFrame(0, top, 128, bottom - top + 1);
+    centered(notice, (top + bottom) / 2 + 4);
   } else {
     // Last two hours, with a dotted line at the ELEVATED level
-    const int top = 33, bottom = 63;
     int yLine = bottom - LEVEL_ELEVATED * (bottom - top) / 500;
     for (int x = 0; x < 128; x += 4) oled.drawPixel(x, yLine);
     for (int i = 0; i < historyCount; i++) {
@@ -407,13 +436,17 @@ void showNotice(const char *s) {
 const uint32_t RED = 0xFF0000, AMBER = 0xFF6000, GREEN = 0x00FF00;
 
 // Sends on a change, and once a second in case the LEDs missed one.
-void setBar(int count, uint32_t color) {
+void setBar(int count, uint32_t color, uint8_t brightness = LED_BRIGHTNESS) {
   static int shownCount = -1;
+  static uint8_t shownBrightness = 0;
   static uint32_t shownColor = 0, sentAt = 0;
-  if (count == shownCount && color == shownColor && millis() - sentAt < 1000) return;
+  if (count == shownCount && color == shownColor && brightness == shownBrightness &&
+      millis() - sentAt < 1000) return;
+  shownBrightness = brightness;
   shownCount = count;
   shownColor = color;
   sentAt = millis();
+  led.setBrightness(brightness);
   led.clear();
   for (int i = 0; i < count; i++)
     led.setPixelColor(LED_FLIP ? LED_COUNT - 1 - i : i, color);
@@ -447,6 +480,14 @@ void bootDemo() {
   }
 }
 
+// Fades smoothly between LED_BRIGHTNESS and BREATH_LOW
+uint8_t breath() {
+  if (BREATH_MS == 0) return LED_BRIGHTNESS;
+  float wave = (1 + cosf(2 * PI * (millis() % BREATH_MS) / BREATH_MS)) / 2;
+  return BREATH_LOW + (LED_BRIGHTNESS - BREATH_LOW) * wave + 0.5f;
+}
+
+// The bar breathes while it shows a level. Fault blinks stay at full brightness.
 void updateLed() {
   if (failures >= 3 && !oledSeen && !sensorSeen) {  // blinks amber: wiring fault
     setBar((millis() / 250) % 2 ? LED_COUNT : 0, AMBER);
@@ -455,9 +496,18 @@ void updateLed() {
   } else if (vocIndex == 0) {                // off: warming up
     setBar(0, GREEN);
   } else if (barColor(barLit) != GREEN) {
-    setBar(barLit, barColor(barLit));
+    setBar(barLit, barColor(barLit), breath());
   } else {                                   // green only after 10 minutes
-    setBar(seconds >= 600 ? barLit : 0, GREEN);
+    setBar(seconds >= 600 ? barLit : 0, GREEN, breath());
+  }
+}
+
+// Runs on its own, so that reading the sensor and drawing the screen don't
+// make the breathing stutter. After the light demo, only this uses the LEDs.
+void ledTask(void *) {
+  for (;;) {
+    updateLed();
+    vTaskDelay(pdMS_TO_TICKS(20));
   }
 }
 
@@ -502,6 +552,7 @@ void setup() {
   xTaskCreate(heartbeat, "heartbeat", 3072, nullptr, 2, nullptr);
   step = "the light demo";
   if (BOOT_DEMO) bootDemo();
+  xTaskCreate(ledTask, "led", 3072, nullptr, 2, nullptr);
 
   report();
   checkScreen();
@@ -518,10 +569,7 @@ void setup() {
     uint32_t t = millis();
     failures = sgp41(CMD_CONDITION, 1, raw, unused) ? 0 : failures + 1;
     draw();
-    while (millis() - t < 1000) {
-      updateLed();
-      delay(5);
-    }
+    while (millis() - t < 1000) delay(5);
   }
   Serial.println("seconds,voc_index,nox_index,voc_raw,nox_raw");
 }
@@ -530,7 +578,6 @@ void loop() {
   static uint32_t next = millis();
   loopAt = millis();
   checkButton();
-  updateLed();
   if ((int32_t)(millis() - next) < 0) {
     delay(5);
     return;
@@ -541,7 +588,11 @@ void loop() {
 
   checkScreen();
   bool asked = false;
-  while (Serial.available()) asked |= Serial.read() == 'd';
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c == 'd') asked = true;
+    if (c == 'r') rulerUntil = millis() + 120000;
+  }
   bool missing = oledAddr == 0 || failures >= 3;
   if (asked || (missing && millis() - testedAt > 15000)) report();
 
