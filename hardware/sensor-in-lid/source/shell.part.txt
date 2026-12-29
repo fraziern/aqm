@@ -49,6 +49,8 @@ part "Shell" {
   param light_off = 2.4 mm in 0..2.4 mm "Lights above the middle of the strip"
   // rough: the board's thickness isn't measured, so this takes 1 to 1.7 mm
   param sensor_groove = 1.9 mm in 1.3..2.3 mm "Groove for the sensor board's edges"
+  // why: the user's sensor has parts on its back, which bumped into the wall
+  param sensor_gap = 1 mm in 0..1.2 mm "Clear space behind the sensor board"
   // why: the user wants to solder the sensor before fitting it, so its joints slide in from the open side
   param wire_slot = 3.6 mm in 2.6..3.8 mm "Width of the sensor's wire slot"
   param pilot = 2.6 mm in 2.4..2.8 mm "Pilot hole for M3 screws"
@@ -212,31 +214,37 @@ part "Shell" {
   let pin_y = bay_y - 5.5 mm
   let sensor_front = pin_y - 2 mm
   let sensor_back = sensor_front + sensor.board_h
-  sketch bay_plan on xy(bay_z) { carrier = rect(2.4 mm, bay_l, center: [bay_x + 1.2 mm, bay_y]) }
+  // The wall stands back from the board, to clear the parts on its back
+  let bay_wall_x = bay_x + sensor_gap
+  sketch bay_plan on xy(bay_z) { carrier = rect(2.4 mm, bay_l, center: [bay_wall_x + 1.2 mm, bay_y]) }
   bay = extrude(bay_plan, roof + 0.6 mm - bay_z)
-  sketch front_end_plan on xz(bay_l / 2 - 1.6 mm - bay_y) { front_end = polygon([[-width / 2 + bay_z * slant + 1.2 mm, bay_z], [bay_x + 1 mm, bay_z], [bay_x + 1 mm, roof + 0.6 mm], [-width / 2 + (roof + 0.6 mm) * slant + 1.2 mm, roof + 0.6 mm]]) }
+  sketch front_end_plan on xz(bay_l / 2 - 1.6 mm - bay_y) { front_end = polygon([[-width / 2 + bay_z * slant + 1.2 mm, bay_z], [bay_wall_x + 1 mm, bay_z], [bay_wall_x + 1 mm, roof + 0.6 mm], [-width / 2 + (roof + 0.6 mm) * slant + 1.2 mm, roof + 0.6 mm]]) }
   front_end = extrude(front_end_plan, 1.6 mm)
-  sketch back_end_plan on xz(-bay_l / 2 - bay_y) { back_end = polygon([[-width / 2 + bay_z * slant + 1.2 mm, bay_z], [bay_x + 1 mm, bay_z], [bay_x + 1 mm, roof + 0.6 mm], [-width / 2 + (roof + 0.6 mm) * slant + 1.2 mm, roof + 0.6 mm]]) }
+  sketch back_end_plan on xz(-bay_l / 2 - bay_y) { back_end = polygon([[-width / 2 + bay_z * slant + 1.2 mm, bay_z], [bay_wall_x + 1 mm, bay_z], [bay_wall_x + 1 mm, roof + 0.6 mm], [-width / 2 + (roof + 0.6 mm) * slant + 1.2 mm, roof + 0.6 mm]]) }
   back_end = extrude(back_end_plan, 1.6 mm)
   // Two hooked rails hold the board's short edges, so it slides in from below with no glue or tie
   // why: they overlap only 0.8 mm, clear of the solder joints
   let hook = sensor_groove + 1.26 mm
   sketch rail_plan on xy(bay_z) {
-    front_cheek = rect(hook + 0.5 mm, 1.26 mm, center: [bay_x + 0.5 mm - (hook + 0.5 mm) / 2, sensor_front - 0.25 mm - 0.63 mm])
+    front_cheek = rect(hook + sensor_gap + 0.5 mm, 1.26 mm, center: [bay_wall_x + 0.5 mm - (hook + sensor_gap + 0.5 mm) / 2, sensor_front - 0.25 mm - 0.63 mm])
     front_hook = rect(1.26 mm, 2.31 mm, center: [bay_x - hook + 0.63 mm, sensor_front + 0.8 mm - 1.155 mm])
-    back_cheek = rect(hook + 0.5 mm, 1.26 mm, center: [bay_x + 0.5 mm - (hook + 0.5 mm) / 2, sensor_back + 0.25 mm + 0.63 mm])
+    back_cheek = rect(hook + sensor_gap + 0.5 mm, 1.26 mm, center: [bay_wall_x + 0.5 mm - (hook + sensor_gap + 0.5 mm) / 2, sensor_back + 0.25 mm + 0.63 mm])
     back_hook = rect(1.26 mm, 2.31 mm, center: [bay_x - hook + 0.63 mm, sensor_back - 0.8 mm + 1.155 mm])
-    rails = front_cheek + front_hook + back_cheek + back_hook
+    // Narrow ledges behind those same edges hold the board off the wall
+    front_ledge = rect(sensor_gap + 0.5 mm, 1.95 mm, center: [bay_x + (sensor_gap + 0.5 mm) / 2, sensor_front + 0.7 mm - 0.975 mm])
+    back_ledge = rect(sensor_gap + 0.5 mm, 1.95 mm, center: [bay_x + (sensor_gap + 0.5 mm) / 2, sensor_back - 0.7 mm + 0.975 mm])
+    rails = front_cheek + front_hook + front_ledge + back_cheek + back_hook + back_ledge
   }
   rails = extrude(rail_plan, roof + 0.6 mm - bay_z)
   // The grooves end at a stop, so the board can't slide in too far. The base closes just under it
   let stop_z = sensor_z + sensor.board_w / 2 + 0.3 mm
-  sketch stop_plan on xy(stop_z) { stops = repeat(rect(sensor_groove + 1 mm, 2 mm), at: [[bay_x - sensor_groove / 2, sensor_front - 0.2 mm], [bay_x - sensor_groove / 2, sensor_back + 0.2 mm]]) }
+  sketch stop_plan on xy(stop_z) { stops = repeat(rect(sensor_groove + sensor_gap + 1 mm, 2 mm), at: [[bay_x + (sensor_gap - sensor_groove) / 2, sensor_front - 0.2 mm], [bay_x + (sensor_gap - sensor_groove) / 2, sensor_back + 0.2 mm]]) }
   stops = extrude(stop_plan, roof + 0.6 mm - stop_z)
   // A slot open at the bottom: the soldered joints slide up it, and the board covers it
   let slot_top_z = sensor_z + 5.2 mm
-  sketch wire_slot_plan on yz(bay_x + 3 mm) { wire_way = rect(wire_slot, slot_top_z - bay_z + 1 mm, center: [pin_y, (slot_top_z + bay_z - 1 mm) / 2]) }
-  wire_slot_cut = cut(wire_slot_plan, depth: 4 mm)
+  sketch wire_slot_plan on yz(bay_wall_x + 3 mm) { wire_way = rect(wire_slot, slot_top_z - bay_z + 1 mm, center: [pin_y, (slot_top_z + bay_z - 1 mm) / 2]) }
+  // why: only as deep as the wall, so that the front ledge stays whole
+  wire_slot_cut = cut(wire_slot_plan, depth: 3 mm)
 
   // An upright pad inside the sloped back, so the USB socket meets a square face
   sketch usb_wall_side on yz { wedge = polygon([[usb_inner, base_t], [back_y - base_t * slant - 1 mm, base_t], [back_y - (roof + 0.6 mm) * slant - 1 mm, roof + 0.6 mm], [usb_inner, roof + 0.6 mm]]) }

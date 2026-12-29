@@ -30,7 +30,7 @@
 
 - Do this before you print.
 - Check the width, height and thickness of the screen, ESP32 and light strip, and the light strip's LEDs. They should be about 7 mm apart from center to center, and their middles about 3 mm from one long edge. Its tray takes about 0.5 mm extra all round.
-- Check the sensor board too. It lies on its side, with its pins in an upright row. There is room for a board up to 11.5 mm wide and 14 mm long, measured along the pins and away from them, and 1 to 1.7 mm thick.
+- Check the sensor board too. It lies on its side, with its pins in an upright row. There is room for a board up to 11.5 mm wide and 14 mm long, measured along the pins and away from them, and 1 to 1.7 mm thick. Parts on its back should stand no more than about 1 mm tall, and clear of its two short edges.
 - If yours differ from the sizes in the Editor's Parts list, change them there first.
 
 ## Steps
@@ -111,7 +111,7 @@
 
 - Wait until the ESP32's glue has set and its smell has gone.
 - The board stands on its side in two grooves in the lid, just inside the louvres on the left (on your right with the lid upside down and its front toward you). Its row of joints goes toward the light strip, and its metal sensor faces the louvres.
-- Hold the board by its edges. Line up the joints with the open slot in the wall, and slide the board down until it stops. The wires come out through the slot, on the side toward the ESP32.
+- Hold the board by its edges. Line up the joints with the open slot in the wall, and slide the board down until it stops. Two narrow ledges behind its short edges keep the rest of its back about 1 mm off the wall. The wires come out through the slot, on the side toward the ESP32.
 - It should slide with light pressure. If it's tight, scrape the grooves lightly instead of forcing it. Nothing else holds it until the base is on, so keep the lid upside down.
 - Keep glue and fingers off the metal sensor.
 
