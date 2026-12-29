@@ -81,7 +81,23 @@ Lines that start with `#` in the serial output are diagnostics. Send the letter 
 - **SDA or SCL floating:** a loose wire, or no power at the boards.
 - **Bar blinks amber:** neither the screen nor the sensor answers. **Blinks red:** no sensor readings.
 
-The ESP32's I2C hardware jammed while starting the screen at the display library's default 400 kHz, which stalled startup for over two minutes. The firmware uses its own slower software I2C instead.
+- **"The screen missed N bytes":** the screen is refusing data. Check its solder joints. No such line means none were missed.
+
+Tapping RESET also drops the USB connection, so Serial Monitor may hang. Press Ctrl+C and open it again.
+
+### Why software I2C?
+
+The firmware runs I2C in plain code instead of using the ESP32-C3's I2C hardware, which jammed on this build:
+
+- The hardware hung while starting the screen, at both 400 kHz and 100 kHz. Each message then waited about a second, so startup took over two minutes. The 100 kHz test is on the `i2c-100khz` branch.
+- With software I2C, the same screen, sensor and wires ran for 7.5 minutes with no missed bytes.
+- The cause isn't proven. The main suspect is the ESP32-C3's I2C hardware or its driver (tested with Arduino core 2.0.17). A signal problem that only upsets the hardware is still possible.
+
+Similar reports:
+
+- [arduino-esp32 #8454](https://github.com/espressif/arduino-esp32/issues/8454): one-second hang on an ESP32-C3 after a device refuses a message
+- [esp-idf #9777](https://github.com/espressif/esp-idf/issues/9777): clock line left low after a refused byte
+- [LovyanGFX #960](https://github.com/lovyan03/LovyanGFX/pull/960): ESP32-C3 locks up while starting a similar OLED
 
 ## Reading the bar
 
